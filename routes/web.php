@@ -28,14 +28,9 @@ Route::get('/calendario', function () {
     return view('calendario');
 });
 
-Route::get('/elegirnuevoejercicio', function () {
-    return view('elegirnuevoejercicio');
+Route::get('/crear-rutina', function () {
+    return view('crearrutina');
 });
-
-Route::get('/detalleEjercicio', function () {
-    return view('detalleEjercicio');
-});
-
 
 
 require __DIR__.'/settings.php';
