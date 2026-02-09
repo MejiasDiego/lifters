@@ -28,4 +28,9 @@ Route::get('/calendario', function () {
     return view('calendario');
 });
 
+Route::get('/crear-rutina', function () {
+    return view('crearrutina');
+});
+
+
 require __DIR__.'/settings.php';
