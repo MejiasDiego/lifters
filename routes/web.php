@@ -37,5 +37,12 @@ Route::get('/agregar-ejercicio', function () {
     return view('agregar-ejercicio');
 });
 
+Route::get('/elegirnuevoejercicio', function () {
+    return view('elegirnuevoejercicio');
+});
+
+Route::get('/detalleEjercicio', function () {
+    return view('detalleEjercicio');
+});
 
 require __DIR__.'/settings.php';
