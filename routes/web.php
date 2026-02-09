@@ -16,4 +16,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 });
 
+Route::get('/entrenamiento', function () {
+    return view('entrenamiento');
+});
+
+Route::get('/seleccionarUnidades', function () {
+    return view('seleccionarUnidades');
+});
+
+Route::get('/calendario', function () {
+    return view('calendario');
+});
+
 require __DIR__.'/settings.php';
