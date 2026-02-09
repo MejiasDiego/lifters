@@ -28,4 +28,9 @@ Route::get('/calendario', function () {
     return view('calendario');
 });
 
+Route::get('/elegirnuevoejercicio', function () {
+    return view('elegirnuevoejercicio');
+});
+
+
 require __DIR__.'/settings.php';
