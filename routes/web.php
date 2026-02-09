@@ -32,5 +32,10 @@ Route::get('/elegirnuevoejercicio', function () {
     return view('elegirnuevoejercicio');
 });
 
+Route::get('/detalleEjercicio', function () {
+    return view('detalleEjercicio');
+});
+
+
 
 require __DIR__.'/settings.php';
