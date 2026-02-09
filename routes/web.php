@@ -33,4 +33,9 @@ Route::get('/crear-rutina', function () {
 });
 
 
+Route::get('/agregar-ejercicio', function () {
+    return view('agregar-ejercicio');
+});
+
+
 require __DIR__.'/settings.php';
