@@ -41,6 +41,10 @@ Route::get('/elegirnuevoejercicio', function () {
     return view('elegirnuevoejercicio');
 });
 
+Route::get('/explorar-rutinas', function () {
+    return view('explorar-rutinas');
+});
+
 Route::get('/detalleEjercicio', function () {
     return view('detalleEjercicio');
 });

@@ -16,4 +16,6 @@ Route::post('/rutinas/{rutina}/ejercicios', [RutinaEjercicioController::class, '
 
 Route::post('/rutinas/{rutina}/ejercicios', [RutinaEjercicioController::class, 'store']);
 
+Route::get('/rutinas', [RutinaController::class, 'index']);
+
 Route::post('/rutinas', [RutinaController::class, 'store']);

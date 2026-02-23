@@ -30,10 +30,13 @@ export default function EntrenamientoApp() {
                             <i className="bi bi-clipboard me-2"></i> Nueva
                             Rutina
                         </button>
-                        <button className="btn btn-primary flex-fill py-3">
+                        <a
+                            href="/explorar-rutinas"
+                            className="btn btn-primary flex-fill py-3"
+                        >
                             <i className="bi bi-search me-2"></i> Explorar
                             Rutinas
-                        </button>
+                        </a>
                     </div>
                 </div>
             </div>

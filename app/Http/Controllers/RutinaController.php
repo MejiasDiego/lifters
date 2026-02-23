@@ -26,4 +26,9 @@ class RutinaController extends Controller
             'rutina_id' => $rutina->id
         ]);
     }
+    public function index()
+{
+    return Rutina::withCount('ejercicios')->get();
+}
+
 }
