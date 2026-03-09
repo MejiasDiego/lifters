@@ -28,7 +28,7 @@ export default function AgregarEjercicioApp() {
             body: JSON.stringify({
                 nombre: nombreRutina,
                 descripcion: '',
-                user_id: 642,
+                user_id: 6,
             }),
         });
 

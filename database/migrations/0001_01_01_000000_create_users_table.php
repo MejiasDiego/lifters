@@ -35,6 +35,13 @@ return new class extends Migration
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });
+
+        Schema::table('users', function (Blueprint $table) {
+    $table->string('unidad_peso')->default('kg');
+    $table->string('unidad_distancia')->default('km');
+    $table->string('unidad_medida')->default('cm');
+});
+
     }
 
     /**

@@ -14,9 +14,9 @@ class Rutina extends Model
         'user_id',
     ];
 
-    // 🟩 Relación con la tabla rutina_ejercicio
-    public function ejercicios()
-    {
-        return $this->hasMany(\App\Models\RutinaEjercicio::class);
-    }
+   public function ejercicios()
+{
+    return $this->hasMany(RutinaEjercicio::class);
+}
+
 }

@@ -12,4 +12,8 @@ class EjercicioController extends Controller
 
         return response()->json($ejercicios);
     }
+
+    public function show($id) { return Ejercicio::with(['musculoPrincipal', 'equipamiento'])->findOrFail($id);
+
+ }
 }

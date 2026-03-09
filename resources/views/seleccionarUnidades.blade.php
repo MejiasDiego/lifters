@@ -11,6 +11,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 <body class="bg-black">
-    <div id="seleccionarUnidades-app"></div>
+<div id="seleccionar-unidades-app"></div>
 </body>
 </html>

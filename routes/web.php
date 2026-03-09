@@ -5,10 +5,13 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
-})->name('home');
+    if (!auth()->check()) {
+        return redirect('/seleccionarUnidades');
+    }
+
+    return redirect('/entrenamiento');
+});
+
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
@@ -21,8 +24,12 @@ Route::get('/entrenamiento', function () {
 });
 
 Route::get('/seleccionarUnidades', function () {
+    if (auth()->check()) {
+        return redirect('/entrenamiento');
+    }
     return view('seleccionarUnidades');
 });
+
 
 Route::get('/calendario', function () {
     return view('calendario');
@@ -48,5 +55,22 @@ Route::get('/explorar-rutinas', function () {
 Route::get('/detalleEjercicio', function () {
     return view('detalleEjercicio');
 });
+
+Route::get('/rutina/{id}', function () {
+    return view('ver-rutina');
+});
+
+Route::get('/entreno/{id}', function () {
+    return view('entreno');
+});
+
+Route::get('/detalle-ejercicio/{id}', function () {
+    return view('detalle-ejercicio');
+});
+
+Route::get('/entreno/{id}/agregar-ejercicio', function () {
+    return view('entreno-agregar-ejercicio');
+});
+
 
 require __DIR__.'/settings.php';

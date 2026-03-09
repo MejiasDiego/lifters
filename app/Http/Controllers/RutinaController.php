@@ -31,4 +31,15 @@ class RutinaController extends Controller
     return Rutina::withCount('ejercicios')->get();
 }
 
+
+public function show($id)
+{
+    $rutina = Rutina::with([
+        'ejercicios.ejercicio',
+        'ejercicios.ejercicio.musculoPrincipal'
+    ])->findOrFail($id);
+
+    return response()->json($rutina);
+}
+
 }

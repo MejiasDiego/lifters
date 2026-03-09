@@ -11,4 +11,22 @@
 <body class="bg-light">
     <div id="entrenamiento-app"></div>
 </body>
+<script>
+    const unidades = localStorage.getItem('unidades');
+
+    if (unidades) {
+        fetch('/api/user/unidades', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: unidades
+        }).then(() => {
+            localStorage.removeItem('unidades');
+            window.location.href = '/entrenamiento';
+        });
+    }
+</script>
+
 </html>

@@ -25,9 +25,9 @@ class RutinaEjercicio extends Model
         return $this->belongsTo(Rutina::class);
     }
 
-    // Relación inversa con Ejercicio
     public function ejercicio()
-    {
-        return $this->belongsTo(Ejercicio::class);
-    }
+{
+    return $this->belongsTo(Ejercicio::class, 'ejercicio_id');
+}
+
 }
