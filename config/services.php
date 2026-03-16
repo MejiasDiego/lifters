@@ -1,6 +1,10 @@
 <?php
 
 return [
+    
+    'guard' => 'web',
+
+    // ... el
 
     /*
     |--------------------------------------------------------------------------
@@ -13,6 +17,18 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
+
+    'features' => [
+        Laravel\Fortify\Features::registration(),
+        Laravel\Fortify\Features::resetPasswords(),
+        Laravel\Fortify\Features::emailVerification(),
+    ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

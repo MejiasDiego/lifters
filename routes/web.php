@@ -3,6 +3,18 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Settings\PasswordController;
+
+
+// Página para editar la contraseña (formulario)
+Route::middleware(['auth'])->get('settings/password', [PasswordController::class, 'edit'])->name('user-password.edit');
+
+// Acción para actualizar la contraseña
+Route::middleware(['auth'])->put('settings/password', [PasswordController::class, 'update'])->name('user-password.update');
+
+Route::get('/auth/google', [GoogleController::class, 'redirect']);
+Route::get('/auth/google/callback', [GoogleController::class, 'callback']);
 
 Route::get('/', function () {
     if (!auth()->check()) {
