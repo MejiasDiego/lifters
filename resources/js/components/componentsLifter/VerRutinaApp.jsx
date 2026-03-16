@@ -20,8 +20,8 @@ export default function VerRutinaApp() {
         const res = await fetch('/api/entrenos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // ← CLAU ABSOLUTA
             body: JSON.stringify({
-                user_id: 642, // tu usuario
                 rutina_id: rutinaId,
                 ejercicios: ejercicios.map((e) => e.id),
             }),

@@ -10,36 +10,35 @@ use Illuminate\Http\Request;
 class EntrenoController extends Controller
 {
     // Crear entreno (libre o desde rutina)
-    public function store(Request $request)
-    {
-        $request->validate([
-            'user_id' => 'required|integer',
-            'rutina_id' => 'nullable|integer',
-            'ejercicios' => 'nullable|array'
-        ]);
+   public function store(Request $request)
+{
+    $request->validate([
+        'rutina_id' => 'nullable|integer',
+        'ejercicios' => 'nullable|array'
+    ]);
 
-        $entreno = Entreno::create([
-            'user_id' => $request->user_id,
-            'rutina_id' => $request->rutina_id,
-            'fecha_inicio' => now(),
-            'estado' => 'en_progreso'
-        ]);
+    $entreno = Entreno::create([
+        'user_id' => auth()->id(),   // ← AIXÒ ÉS EL CORRECTE
+        'rutina_id' => $request->rutina_id,
+        'fecha_inicio' => now(),
+        'estado' => 'en_progreso'
+    ]);
 
-        // Si viene de una rutina → añadir ejercicios automáticamente
-        if ($request->ejercicios) {
-            foreach ($request->ejercicios as $index => $ejercicioId) {
-                EntrenoEjercicio::create([
-                    'entreno_id' => $entreno->id,
-                    'ejercicio_id' => $ejercicioId,
-                    'orden' => $index + 1
-                ]);
-            }
+    if ($request->ejercicios) {
+        foreach ($request->ejercicios as $index => $ejercicioId) {
+            EntrenoEjercicio::create([
+                'entreno_id' => $entreno->id,
+                'ejercicio_id' => $ejercicioId,
+                'orden' => $index + 1
+            ]);
         }
-
-        return response()->json([
-            'entreno_id' => $entreno->id
-        ]);
     }
+
+    return response()->json([
+        'entreno_id' => $entreno->id
+    ]);
+}
+
 
     // Obtener entreno con ejercicios y series
     public function show($id)
