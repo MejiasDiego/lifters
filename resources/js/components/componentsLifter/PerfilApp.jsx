@@ -1,0 +1,344 @@
+import { useEffect, useMemo, useState } from 'react';
+import BottomNav from './shared/BottomNav.jsx';
+
+function getCsrfToken() {
+    const tag = document.querySelector('meta[name="csrf-token"]');
+    return tag ? tag.getAttribute('content') : '';
+}
+
+export default function PerfilApp() {
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    const [form, setForm] = useState({
+        name: '',
+        username: '',
+        email: '',
+        unidad_peso: 'kg',
+        unidad_distancia: 'km',
+        unidad_medida: 'cm',
+    });
+    const [avatarUrl, setAvatarUrl] = useState(null);
+    const changedUnits = new URLSearchParams(window.location.search).get(
+        'units',
+    );
+
+    const userName = useMemo(
+        () => form.name || form.username || 'Usuario',
+        [form.name, form.username],
+    );
+
+    const loadProfile = () => {
+        setLoading(true);
+        fetch('/api/profile')
+            .then((res) => {
+                if (!res.ok) {
+                    throw new Error('No se pudo cargar el perfil');
+                }
+                return res.json();
+            })
+            .then((data) => {
+                setForm({
+                    name: data.name || '',
+                    username: data.username || '',
+                    email: data.email || '',
+                    unidad_peso: data.unidad_peso || 'kg',
+                    unidad_distancia: data.unidad_distancia || 'km',
+                    unidad_medida: data.unidad_medida || 'cm',
+                });
+                setAvatarUrl(data.avatar_url || null);
+            })
+            .catch(() => setError('No se pudo cargar el perfil.'))
+            .finally(() => setLoading(false));
+    };
+
+    useEffect(() => {
+        loadProfile();
+
+        if (changedUnits === 'updated') {
+            setSuccess('Unidades actualizadas correctamente.');
+        }
+    }, []);
+
+    const saveProfile = async () => {
+        setSaving(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            const res = await fetch('/api/profile', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(form),
+            });
+
+            if (!res.ok) {
+                throw new Error('No se pudo guardar');
+            }
+
+            const data = await res.json();
+            setSuccess(data.message || 'Perfil actualizado correctamente.');
+
+            window.__LIFTER_UNITS = {
+                unidad_peso: form.unidad_peso,
+                unidad_distancia: form.unidad_distancia,
+                unidad_medida: form.unidad_medida,
+            };
+        } catch {
+            setError('No se pudo guardar el perfil. Revisa los campos.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const onAvatarSelected = async (event) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        setUploading(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            const formData = new FormData();
+            formData.append('avatar', file);
+
+            const res = await fetch('/api/profile/avatar', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: formData,
+            });
+
+            if (!res.ok) {
+                throw new Error('No se pudo subir avatar');
+            }
+
+            const data = await res.json();
+            setAvatarUrl(data.avatar_url || null);
+            setSuccess(data.message || 'Foto de perfil actualizada.');
+        } catch {
+            setError('No se pudo subir la foto de perfil.');
+        } finally {
+            setUploading(false);
+            event.target.value = '';
+        }
+    };
+
+    const removeAvatar = async () => {
+        setUploading(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            const res = await fetch('/api/profile/avatar', {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+            });
+
+            if (!res.ok) {
+                throw new Error('No se pudo eliminar avatar');
+            }
+
+            const data = await res.json();
+            setAvatarUrl(data.avatar_url || null);
+            setSuccess(data.message || 'Foto de perfil eliminada.');
+        } catch {
+            setError('No se pudo eliminar la foto de perfil.');
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const logout = async () => {
+        await fetch('/logout', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            credentials: 'same-origin',
+        });
+
+        window.location.href = '/login';
+    };
+
+    return (
+        <div className="container-fluid min-vh-100 bg-black px-0 text-white">
+            <div
+                className="w-100 py-3 text-center"
+                style={{ backgroundColor: '#2D2D2D' }}
+            >
+                <h2 className="m-0">Perfil</h2>
+            </div>
+
+            <div className="container py-3 pb-5">
+                {error && (
+                    <div className="alert alert-danger py-2">{error}</div>
+                )}
+                {success && (
+                    <div className="alert alert-success py-2">{success}</div>
+                )}
+
+                {loading ? (
+                    <div className="py-3 text-center text-secondary">
+                        Cargando perfil...
+                    </div>
+                ) : (
+                    <>
+                        <div className="card mb-3 border-secondary bg-black">
+                            <div className="card-body text-center">
+                                <div className="mb-2">
+                                    <img
+                                        src={
+                                            avatarUrl ||
+                                            'https://ui-avatars.com/api/?background=1f1f1f&color=ffffff&name=' +
+                                                encodeURIComponent(userName)
+                                        }
+                                        alt="avatar"
+                                        style={{
+                                            width: 96,
+                                            height: 96,
+                                            borderRadius: '50%',
+                                            objectFit: 'cover',
+                                        }}
+                                    />
+                                </div>
+
+                                <div className="d-flex justify-content-center mt-3 gap-2">
+                                    <label className="btn btn-outline-light btn-sm mb-0">
+                                        {uploading
+                                            ? 'Subiendo...'
+                                            : 'Cambiar foto'}
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            hidden
+                                            onChange={onAvatarSelected}
+                                            disabled={uploading}
+                                        />
+                                    </label>
+                                    <button
+                                        className="btn btn-outline-danger btn-sm"
+                                        onClick={removeAvatar}
+                                        disabled={uploading}
+                                    >
+                                        Eliminar foto
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card mb-3 border-secondary bg-black">
+                            <div className="card-body">
+                                <div className="mb-2">
+                                    <label className="form-label text-light">
+                                        Nombre
+                                    </label>
+                                    <input
+                                        className="form-control text-white"
+                                        style={{
+                                            backgroundColor: '#1f1f1f',
+                                            borderColor: '#3a3a3a',
+                                        }}
+                                        value={form.name}
+                                        onChange={(e) =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                name: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="mb-2">
+                                    <label className="form-label text-light">
+                                        Nombre de usuario
+                                    </label>
+                                    <input
+                                        className="form-control text-white"
+                                        style={{
+                                            backgroundColor: '#1f1f1f',
+                                            borderColor: '#3a3a3a',
+                                        }}
+                                        value={form.username}
+                                        onChange={(e) =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                username: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="mb-3">
+                                    <label className="form-label text-light">
+                                        Email
+                                    </label>
+                                    <input
+                                        className="form-control text-white"
+                                        style={{
+                                            backgroundColor: '#1f1f1f',
+                                            borderColor: '#3a3a3a',
+                                        }}
+                                        type="email"
+                                        value={form.email}
+                                        onChange={(e) =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                email: e.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+
+                                <button
+                                    className="btn btn-outline-light mb-3 w-100"
+                                    onClick={() =>
+                                        (window.location.href =
+                                            '/seleccionarUnidades?from=perfil')
+                                    }
+                                >
+                                    Cambiar unidades
+                                </button>
+
+                                <button
+                                    className="btn btn-primary w-100"
+                                    onClick={saveProfile}
+                                    disabled={saving}
+                                >
+                                    {saving
+                                        ? 'Guardando...'
+                                        : 'Guardar cambios'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="d-grid mb-5 gap-2">
+                            <a
+                                href="/calendario"
+                                className="btn btn-outline-light"
+                            >
+                                Ir a Calendario
+                            </a>
+                            <button className="btn btn-danger" onClick={logout}>
+                                Cerrar sesión
+                            </button>
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <BottomNav active="perfil" />
+        </div>
+    );
+}

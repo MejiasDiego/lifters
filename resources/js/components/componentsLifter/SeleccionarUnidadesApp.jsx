@@ -1,25 +1,53 @@
 import { useState } from 'react';
 
+function getCsrfToken() {
+    const tag = document.querySelector('meta[name="csrf-token"]');
+    return tag ? tag.getAttribute('content') : '';
+}
+
 export default function SeleccionarUnidadesApp() {
-    const [unidadPeso, setUnidadPeso] = useState('kg');
-    const [unidadDistancia, setUnidadDistancia] = useState('km');
-    const [unidadMedida, setUnidadMedida] = useState('cm');
+    const from = new URLSearchParams(window.location.search).get('from');
+    const initial = window.__LIFTER_UNITS || {
+        unidad_peso: 'kg',
+        unidad_distancia: 'km',
+        unidad_medida: 'cm',
+    };
+
+    const [unidadPeso, setUnidadPeso] = useState(initial.unidad_peso);
+    const [unidadDistancia, setUnidadDistancia] = useState(
+        initial.unidad_distancia,
+    );
+    const [unidadMedida, setUnidadMedida] = useState(initial.unidad_medida);
 
     const getButtonClass = (activo) =>
         activo ? 'btn btn-primary w-100 py-3' : 'btn btn-dark w-100 py-3';
 
-    const handleConfirmar = () => {
+    const handleConfirmar = async () => {
         const unidades = {
             unidad_peso: unidadPeso,
             unidad_distancia: unidadDistancia,
             unidad_medida: unidadMedida,
         };
 
-        // Guardar en localStorage
-        localStorage.setItem('unidades', JSON.stringify(unidades));
+        await fetch('/guardar-unidades', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify(unidades),
+            credentials: 'same-origin',
+        });
 
-        // Redirigir a login
-        window.location.href = '/login';
+        window.__LIFTER_UNITS = unidades;
+
+        if (window.__LIFTER_AUTH) {
+            const target =
+                from === 'perfil' ? '/perfil?units=updated' : '/perfil';
+            window.location.href = target;
+        } else {
+            window.location.href = '/login';
+        }
     };
 
     return (

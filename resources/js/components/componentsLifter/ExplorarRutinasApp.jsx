@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
+import BottomNav from './shared/BottomNav.jsx';
 
 export default function ExplorarRutinasApp() {
     const [rutinas, setRutinas] = useState([]);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         fetch('/api/rutinas')
-            .then((res) => res.json())
-            .then((data) => setRutinas(data));
+            .then((res) => {
+                if (!res.ok) {
+                    throw new Error('No se pudieron cargar las rutinas');
+                }
+
+                return res.json();
+            })
+            .then((data) => setRutinas(data))
+            .catch(() => setError('No se pudieron cargar las rutinas.'));
     }, []);
 
     return (
@@ -19,7 +28,18 @@ export default function ExplorarRutinasApp() {
                 <h2 className="m-0">Explorar Rutinas</h2>
             </div>
 
-            <div className="container py-3">
+            <div className="container py-3 pb-5">
+                <button
+                    className="btn btn-link text-decoration-none mb-3 p-0 text-white"
+                    onClick={() => (window.location.href = '/entrenamiento')}
+                >
+                    ← Volver
+                </button>
+
+                {error && (
+                    <div className="alert alert-danger py-2">{error}</div>
+                )}
+
                 {rutinas.length === 0 && (
                     <p className="text-secondary">
                         Todavía no has creado ninguna rutina.
@@ -39,13 +59,20 @@ export default function ExplorarRutinasApp() {
                                 </small>
                             </div>
 
-                            <button className="btn btn-outline-light btn-sm">
+                            <button
+                                className="btn btn-outline-light btn-sm"
+                                onClick={() =>
+                                    (window.location.href = `/rutina/${r.id}`)
+                                }
+                            >
                                 Ver
                             </button>
                         </div>
                     ))}
                 </div>
             </div>
+
+            <BottomNav active="entrenamiento" />
         </div>
     );
 }

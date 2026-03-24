@@ -1,4 +1,10 @@
 import { useState } from 'react';
+import BottomNav from './shared/BottomNav.jsx';
+
+function getCsrfToken() {
+    const tag = document.querySelector('meta[name="csrf-token"]');
+    return tag ? tag.getAttribute('content') : '';
+}
 
 export default function CrearRutinaApp() {
     const [nombre, setNombre] = useState('');
@@ -8,15 +14,16 @@ export default function CrearRutinaApp() {
     };
 
     const crearRutina = () => {
-        fetch('http://127.0.0.1:8000/api/rutinas', {
+        fetch('/api/rutinas', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
             },
+            credentials: 'same-origin',
             body: JSON.stringify({
                 nombre: nombre,
                 descripcion: '',
-                user_id: 1, // luego lo haremos dinámico
             }),
         })
             .then((res) => res.json())
@@ -34,7 +41,12 @@ export default function CrearRutinaApp() {
                 className="d-flex justify-content-between align-items-center w-100 px-3 py-3 text-center"
                 style={{ backgroundColor: '#2D2D2D' }}
             >
-                <span className="text-white">Cancelar</span>
+                <button
+                    className="btn btn-link text-decoration-none p-0 text-white"
+                    onClick={() => (window.location.href = '/entrenamiento')}
+                >
+                    Cancelar
+                </button>
                 <h2 className="m-0 text-white" style={{ fontSize: '1.2rem' }}>
                     Crear Rutina
                 </h2>
@@ -47,7 +59,7 @@ export default function CrearRutinaApp() {
                 </button>
             </div>
 
-            <div className="container py-4 text-center">
+            <div className="container py-4 pb-5 text-center">
                 <h4 className="mb-4 text-white">Título de la Rutina</h4>
 
                 <input
@@ -76,6 +88,8 @@ export default function CrearRutinaApp() {
                     </button>
                 </div>
             </div>
+
+            <BottomNav active="entrenamiento" />
         </div>
     );
 }
