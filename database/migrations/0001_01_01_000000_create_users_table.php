@@ -20,8 +20,9 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->boolean('must_change_password')->default(false);
-            $table->text('two_factor_secret')->nullable();
-            $table->text('two_factor_recovery_codes')->nullable();
+            $table->string('unidad_peso')->default('kg');
+            $table->string('unidad_distancia')->default('km');
+            $table->string('unidad_medida')->default('cm');
             $table->rememberToken();
             $table->timestamps();
         });

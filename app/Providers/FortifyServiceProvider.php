@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\LoginResponse;
+use App\Http\Responses\RegisterResponse;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -20,7 +24,15 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            \Laravel\Fortify\Contracts\LoginResponse::class,
+            LoginResponse::class,
+        );
+
+        $this->app->singleton(
+            \Laravel\Fortify\Contracts\RegisterResponse::class,
+            RegisterResponse::class,
+        );
     }
 
     /**
@@ -40,6 +52,31 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateUsing(function (Request $request) {
+            $login = trim((string) $request->input('email'));
+            $password = $request->input('password');
+
+            if ($login === '' || ! is_string($password)) {
+                return null;
+            }
+
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [Str::lower($login)])
+                ->orWhereRaw('LOWER(username) = ?', [Str::lower($login)])
+                ->first();
+
+            if (! $user || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            return $user;
+        });
+
+        Fortify::redirects('login', '/entrenamiento');
+        Fortify::redirects('register', '/entrenamiento');
+        Fortify::redirects('logout', '/login');
+        Fortify::username('email');
     }
 
     /**

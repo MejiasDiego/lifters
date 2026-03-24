@@ -19,7 +19,21 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect('/entrenamiento');
+});
+
+test('users can authenticate using username in login screen', function () {
+    $user = User::factory()->withoutTwoFactor()->create([
+        'username' => 'usuari_demo',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'usuari_demo',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect('/entrenamiento');
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {

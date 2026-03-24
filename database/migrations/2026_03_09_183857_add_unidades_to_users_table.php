@@ -6,26 +6,31 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-      Schema::table('users', function (Blueprint $table) {
-    $table->string('unidad_peso')->default('kg');
-    $table->string('unidad_distancia')->default('km');
-    $table->string('unidad_medida')->default('cm');
-});
+        if (! Schema::hasColumn('users', 'unidad_peso')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('unidad_peso')->default('kg');
+            });
+        }
 
+        if (! Schema::hasColumn('users', 'unidad_distancia')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('unidad_distancia')->default('km');
+            });
+        }
+
+        if (! Schema::hasColumn('users', 'unidad_medida')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('unidad_medida')->default('cm');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            $table->dropColumn(['unidad_peso', 'unidad_distancia', 'unidad_medida']);
         });
     }
 };
