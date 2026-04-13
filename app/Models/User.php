@@ -28,6 +28,10 @@ class User extends Authenticatable
         'unidad_distancia',
         'unidad_medida',
         'avatar_path',
+        'aviso_sonoro',
+        'aviso_vibracion',
+        'aviso_visual',
+        'descanso_auto_inicio',
     ];
 
     /**
@@ -53,6 +57,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'aviso_sonoro' => 'boolean',
+            'aviso_vibracion' => 'boolean',
+            'aviso_visual' => 'boolean',
+            'descanso_auto_inicio' => 'boolean',
         ];
     }
 }

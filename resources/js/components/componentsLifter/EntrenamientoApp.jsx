@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ActiveWorkoutBanner from './shared/ActiveWorkoutBanner.jsx';
 import BottomNav from './shared/BottomNav.jsx';
 
 function getCsrfToken() {
@@ -56,6 +57,8 @@ export default function EntrenamientoApp() {
             </div>
 
             <div className="container py-4 pb-5">
+                <ActiveWorkoutBanner />
+
                 {!isAuthenticated && (
                     <div className="alert alert-warning mb-4 py-2">
                         Modo prueba: puedes entrenar sin cuenta, pero no se

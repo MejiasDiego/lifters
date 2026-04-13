@@ -11,6 +11,29 @@ use Illuminate\Support\Facades\DB;
 
 class EntrenoController extends Controller
 {
+    public function activo(Request $request)
+    {
+        $entreno = Entreno::query()
+            ->where('user_id', $request->user()->id)
+            ->where('estado', 'en_progreso')
+            ->latest('fecha_inicio')
+            ->first();
+
+        if (! $entreno) {
+            return response()->json([
+                'entreno' => null,
+            ]);
+        }
+
+        return response()->json([
+            'entreno' => [
+                'id' => $entreno->id,
+                'fecha_inicio' => $entreno->fecha_inicio,
+                'estado' => $entreno->estado,
+            ],
+        ]);
+    }
+
     // Crear entreno (libre o desde rutina)
     public function store(Request $request)
     {

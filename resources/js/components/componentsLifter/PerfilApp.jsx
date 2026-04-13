@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import ActiveWorkoutBanner from './shared/ActiveWorkoutBanner.jsx';
 import BottomNav from './shared/BottomNav.jsx';
 
 function getCsrfToken() {
@@ -19,6 +20,10 @@ export default function PerfilApp() {
         unidad_peso: 'kg',
         unidad_distancia: 'km',
         unidad_medida: 'cm',
+        aviso_sonoro: true,
+        aviso_vibracion: false,
+        aviso_visual: true,
+        descanso_auto_inicio: true,
     });
     const [avatarUrl, setAvatarUrl] = useState(null);
     const changedUnits = new URLSearchParams(window.location.search).get(
@@ -47,6 +52,22 @@ export default function PerfilApp() {
                     unidad_peso: data.unidad_peso || 'kg',
                     unidad_distancia: data.unidad_distancia || 'km',
                     unidad_medida: data.unidad_medida || 'cm',
+                    aviso_sonoro:
+                        data.aviso_sonoro === undefined
+                            ? true
+                            : Boolean(data.aviso_sonoro),
+                    aviso_vibracion:
+                        data.aviso_vibracion === undefined
+                            ? false
+                            : Boolean(data.aviso_vibracion),
+                    aviso_visual:
+                        data.aviso_visual === undefined
+                            ? true
+                            : Boolean(data.aviso_visual),
+                    descanso_auto_inicio:
+                        data.descanso_auto_inicio === undefined
+                            ? true
+                            : Boolean(data.descanso_auto_inicio),
                 });
                 setAvatarUrl(data.avatar_url || null);
             })
@@ -184,6 +205,8 @@ export default function PerfilApp() {
             </div>
 
             <div className="container py-3 pb-5">
+                <ActiveWorkoutBanner />
+
                 {error && (
                     <div className="alert alert-danger py-2">{error}</div>
                 )}
@@ -310,6 +333,101 @@ export default function PerfilApp() {
                                 >
                                     Cambiar unidades
                                 </button>
+
+                                <div className="mb-3 rounded border border-secondary p-3 text-white">
+                                    <h6 className="mb-3 text-white">
+                                        Preferencias de entrenamiento
+                                    </h6>
+
+                                    <div className="form-check form-switch mb-2">
+                                        <input
+                                            id="pref-sonido"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={form.aviso_sonoro}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    aviso_sonoro:
+                                                        e.target.checked,
+                                                }))
+                                            }
+                                        />
+                                        <label
+                                            className="form-check-label text-white"
+                                            htmlFor="pref-sonido"
+                                        >
+                                            Aviso sonoro al terminar el descanso
+                                        </label>
+                                    </div>
+
+                                    <div className="form-check form-switch mb-2">
+                                        <input
+                                            id="pref-vibracion"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={form.aviso_vibracion}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    aviso_vibracion:
+                                                        e.target.checked,
+                                                }))
+                                            }
+                                        />
+                                        <label
+                                            className="form-check-label text-white"
+                                            htmlFor="pref-vibracion"
+                                        >
+                                            Vibración al terminar el descanso
+                                        </label>
+                                    </div>
+
+                                    <div className="form-check form-switch mb-2">
+                                        <input
+                                            id="pref-visual"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={form.aviso_visual}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    aviso_visual:
+                                                        e.target.checked,
+                                                }))
+                                            }
+                                        />
+                                        <label
+                                            className="form-check-label text-white"
+                                            htmlFor="pref-visual"
+                                        >
+                                            Aviso visual al terminar el descanso
+                                        </label>
+                                    </div>
+
+                                    <div className="form-check form-switch">
+                                        <input
+                                            id="pref-auto-descanso"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={form.descanso_auto_inicio}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    descanso_auto_inicio:
+                                                        e.target.checked,
+                                                }))
+                                            }
+                                        />
+                                        <label
+                                            className="form-check-label text-white"
+                                            htmlFor="pref-auto-descanso"
+                                        >
+                                            Iniciar descanso automáticamente al
+                                            guardar serie
+                                        </label>
+                                    </div>
+                                </div>
 
                                 <button
                                     className="btn btn-primary w-100"

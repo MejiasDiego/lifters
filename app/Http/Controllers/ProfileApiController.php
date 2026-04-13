@@ -37,6 +37,10 @@ class ProfileApiController extends Controller
             'unidad_peso' => ['required', 'in:kg,lbs'],
             'unidad_distancia' => ['required', 'in:km,millas'],
             'unidad_medida' => ['required', 'in:cm,inches'],
+            'aviso_sonoro' => ['required', 'boolean'],
+            'aviso_vibracion' => ['required', 'boolean'],
+            'aviso_visual' => ['required', 'boolean'],
+            'descanso_auto_inicio' => ['required', 'boolean'],
         ]);
 
         $data['username'] = strtolower(trim($data['username']));
@@ -113,6 +117,10 @@ class ProfileApiController extends Controller
             'unidad_peso' => $user->unidad_peso,
             'unidad_distancia' => $user->unidad_distancia,
             'unidad_medida' => $user->unidad_medida,
+            'aviso_sonoro' => (bool) ($user->aviso_sonoro ?? true),
+            'aviso_vibracion' => (bool) ($user->aviso_vibracion ?? false),
+            'aviso_visual' => (bool) ($user->aviso_visual ?? true),
+            'descanso_auto_inicio' => (bool) ($user->descanso_auto_inicio ?? true),
             'created_at' => $user->created_at,
             'updated_at' => $user->updated_at,
         ];

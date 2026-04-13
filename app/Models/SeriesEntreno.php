@@ -17,6 +17,7 @@ class SeriesEntreno extends Model
         'peso',
         'repeticiones',
         'orden',
+        'completada',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class SeriesEntreno extends Model
             'peso' => 'float',
             'repeticiones' => 'integer',
             'orden' => 'integer',
+            'completada' => 'boolean',
         ];
     }
 
