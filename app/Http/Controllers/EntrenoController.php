@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Entreno;
 use App\Models\EntrenoEjercicio;
 use App\Models\Rutina;
+use App\Models\RutinaEjercicio;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,12 +33,31 @@ class EntrenoController extends Controller
                 'estado' => 'en_progreso',
             ]);
 
-            if ($request->filled('ejercicios')) {
+            if ($request->filled('rutina_id')) {
+                $rutinaEjercicios = RutinaEjercicio::query()
+                    ->where('rutina_id', $request->integer('rutina_id'))
+                    ->orderBy('orden')
+                    ->get();
+
+                foreach ($rutinaEjercicios as $index => $item) {
+                    EntrenoEjercicio::create([
+                        'entreno_id' => $entreno->id,
+                        'ejercicio_id' => $item->ejercicio_id,
+                        'orden' => $index + 1,
+                        'objetivo_series' => $item->series,
+                        'objetivo_repeticiones' => $item->repeticiones,
+                        'objetivo_descanso_s' => $item->descanso,
+                    ]);
+                }
+            } elseif ($request->filled('ejercicios')) {
                 foreach (array_values($request->ejercicios) as $index => $ejercicioId) {
                     EntrenoEjercicio::create([
                         'entreno_id' => $entreno->id,
                         'ejercicio_id' => $ejercicioId,
                         'orden' => $index + 1,
+                        'objetivo_series' => null,
+                        'objetivo_repeticiones' => null,
+                        'objetivo_descanso_s' => null,
                     ]);
                 }
             }
@@ -86,6 +106,9 @@ class EntrenoController extends Controller
             'entreno_id' => $entreno->id,
             'ejercicio_id' => $request->ejercicio_id,
             'orden' => $orden,
+            'objetivo_series' => null,
+            'objetivo_repeticiones' => null,
+            'objetivo_descanso_s' => null,
         ]);
 
         return response()->json($nuevo);

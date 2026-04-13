@@ -17,12 +17,17 @@ class EntrenoEjercicio extends Model
         'entreno_id',
         'ejercicio_id',
         'orden',
+        'objetivo_series',
+        'objetivo_repeticiones',
+        'objetivo_descanso_s',
     ];
 
     protected function casts(): array
     {
         return [
             'orden' => 'integer',
+            'objetivo_series' => 'integer',
+            'objetivo_descanso_s' => 'integer',
         ];
     }
 

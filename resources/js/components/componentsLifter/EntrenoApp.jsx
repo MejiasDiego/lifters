@@ -276,6 +276,25 @@ export default function EntrenoApp() {
 
                             {/* SERIES */}
                             <div className="mt-2">
+                                {(ej.objetivo_series !== null ||
+                                    ej.objetivo_repeticiones !== null ||
+                                    ej.objetivo_descanso_s !== null) && (
+                                    <div className="small text-info mb-1">
+                                        Objetivo: {ej.objetivo_series ?? '-'}{' '}
+                                        series ·{' '}
+                                        {ej.objetivo_repeticiones ?? '-'} reps ·{' '}
+                                        {ej.objetivo_descanso_s ?? '-'} s de
+                                        descanso
+                                    </div>
+                                )}
+
+                                {ej.objetivo_series !== null && (
+                                    <div className="small mb-1 text-secondary">
+                                        Series realizadas: {ej.series.length} /{' '}
+                                        {ej.objetivo_series}
+                                    </div>
+                                )}
+
                                 {ej.series.map((s) => (
                                     <div
                                         key={s.id}
