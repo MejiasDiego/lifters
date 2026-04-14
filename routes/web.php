@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/api/profile', [ProfileApiController::class, 'show']);
     Route::patch('/api/profile', [ProfileApiController::class, 'update']);
+    Route::patch('/api/profile/password', [ProfileApiController::class, 'updatePassword']);
     Route::post('/api/profile/avatar', [ProfileApiController::class, 'uploadAvatar']);
     Route::delete('/api/profile/avatar', [ProfileApiController::class, 'deleteAvatar']);
 

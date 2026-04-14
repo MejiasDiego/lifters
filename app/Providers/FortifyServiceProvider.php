@@ -58,6 +58,11 @@ class FortifyServiceProvider extends ServiceProvider
             $password = $request->input('password');
 
             if ($login === '' || ! is_string($password)) {
+                $request->session()->put(
+                    'login_failed_attempts',
+                    ((int) $request->session()->get('login_failed_attempts', 0)) + 1,
+                );
+
                 return null;
             }
 
@@ -67,8 +72,15 @@ class FortifyServiceProvider extends ServiceProvider
                 ->first();
 
             if (! $user || ! Hash::check($password, $user->password)) {
+                $request->session()->put(
+                    'login_failed_attempts',
+                    ((int) $request->session()->get('login_failed_attempts', 0)) + 1,
+                );
+
                 return null;
             }
+
+            $request->session()->forget('login_failed_attempts');
 
             return $user;
         });
@@ -88,6 +100,7 @@ class FortifyServiceProvider extends ServiceProvider
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'canRegister' => Features::enabled(Features::registration()),
             'status' => $request->session()->get('status'),
+            'showForgotHint' => (int) $request->session()->get('login_failed_attempts', 0) >= 3,
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [

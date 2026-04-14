@@ -26,6 +26,17 @@ export default function PerfilApp() {
         descanso_auto_inicio: true,
     });
     const [avatarUrl, setAvatarUrl] = useState(null);
+    const [passwordForm, setPasswordForm] = useState({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
+    const [savingPassword, setSavingPassword] = useState(false);
+    const [sectionsOpen, setSectionsOpen] = useState({
+        profile: true,
+        prefs: false,
+        password: false,
+    });
     const changedUnits = new URLSearchParams(window.location.search).get(
         'units',
     );
@@ -195,6 +206,50 @@ export default function PerfilApp() {
         window.location.href = '/login';
     };
 
+    const toggleSection = (key) => {
+        setSectionsOpen((prev) => ({
+            ...prev,
+            [key]: !prev[key],
+        }));
+    };
+
+    const savePassword = async () => {
+        setSavingPassword(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            const res = await fetch('/api/profile/password', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(passwordForm),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(
+                    data?.message || 'No se pudo actualizar la contraseña.',
+                );
+            }
+
+            setSuccess(data.message || 'Contraseña actualizada correctamente.');
+            setPasswordForm({
+                current_password: '',
+                password: '',
+                password_confirmation: '',
+            });
+        } catch (e) {
+            setError(e.message || 'No se pudo actualizar la contraseña.');
+        } finally {
+            setSavingPassword(false);
+        }
+    };
+
     return (
         <div className="container-fluid min-vh-100 bg-black px-0 text-white">
             <div
@@ -265,67 +320,108 @@ export default function PerfilApp() {
 
                         <div className="card mb-3 border-secondary bg-black">
                             <div className="card-body">
-                                <div className="mb-2">
-                                    <label className="form-label text-light">
-                                        Nombre
-                                    </label>
-                                    <input
-                                        className="form-control text-white"
-                                        style={{
-                                            backgroundColor: '#1f1f1f',
-                                            borderColor: '#3a3a3a',
-                                        }}
-                                        value={form.name}
-                                        onChange={(e) =>
-                                            setForm((p) => ({
-                                                ...p,
-                                                name: e.target.value,
-                                            }))
-                                        }
+                                <button
+                                    className="btn btn-dark d-flex align-items-center justify-content-between w-100 border border-secondary"
+                                    onClick={() => toggleSection('profile')}
+                                >
+                                    <span className="fw-semibold text-white">
+                                        Datos de perfil
+                                    </span>
+                                    <i
+                                        className={`bi ${
+                                            sectionsOpen.profile
+                                                ? 'bi-chevron-up'
+                                                : 'bi-chevron-down'
+                                        } text-white`}
                                     />
-                                </div>
-                                <div className="mb-2">
-                                    <label className="form-label text-light">
-                                        Nombre de usuario
-                                    </label>
-                                    <input
-                                        className="form-control text-white"
-                                        style={{
-                                            backgroundColor: '#1f1f1f',
-                                            borderColor: '#3a3a3a',
-                                        }}
-                                        value={form.username}
-                                        onChange={(e) =>
-                                            setForm((p) => ({
-                                                ...p,
-                                                username: e.target.value,
-                                            }))
-                                        }
-                                    />
-                                </div>
-                                <div className="mb-3">
-                                    <label className="form-label text-light">
-                                        Email
-                                    </label>
-                                    <input
-                                        className="form-control text-white"
-                                        style={{
-                                            backgroundColor: '#1f1f1f',
-                                            borderColor: '#3a3a3a',
-                                        }}
-                                        type="email"
-                                        value={form.email}
-                                        onChange={(e) =>
-                                            setForm((p) => ({
-                                                ...p,
-                                                email: e.target.value,
-                                            }))
-                                        }
-                                    />
+                                </button>
+
+                                <div
+                                    style={{
+                                        maxHeight: sectionsOpen.profile
+                                            ? '500px'
+                                            : '0',
+                                        overflow: 'hidden',
+                                        opacity: sectionsOpen.profile ? 1 : 0,
+                                        transition:
+                                            'max-height 260ms ease, opacity 220ms ease',
+                                        marginTop: sectionsOpen.profile
+                                            ? '0.75rem'
+                                            : '0',
+                                    }}
+                                >
+                                    <div className="mb-2">
+                                        <label className="form-label text-light">
+                                            Nombre
+                                        </label>
+                                        <input
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            value={form.name}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    name: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                    <div className="mb-2">
+                                        <label className="form-label text-light">
+                                            Nombre de usuario
+                                        </label>
+                                        <input
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            value={form.username}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    username: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                    <div className="mb-3">
+                                        <label className="form-label text-light">
+                                            Email
+                                        </label>
+                                        <input
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            type="email"
+                                            value={form.email}
+                                            onChange={(e) =>
+                                                setForm((p) => ({
+                                                    ...p,
+                                                    email: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+
+                                    <button
+                                        className="btn btn-primary w-100"
+                                        onClick={saveProfile}
+                                        disabled={saving}
+                                    >
+                                        {saving
+                                            ? 'Guardando...'
+                                            : 'Guardar cambios'}
+                                    </button>
                                 </div>
 
                                 <button
-                                    className="btn btn-outline-light mb-3 w-100"
+                                    className="btn btn-outline-light mt-3 w-100"
                                     onClick={() =>
                                         (window.location.href =
                                             '/seleccionarUnidades?from=perfil')
@@ -334,110 +430,256 @@ export default function PerfilApp() {
                                     Cambiar unidades
                                 </button>
 
-                                <div className="mb-3 rounded border border-secondary p-3 text-white">
-                                    <h6 className="mb-3 text-white">
+                                <button
+                                    className="btn btn-dark d-flex align-items-center justify-content-between mt-3 w-100 border border-secondary"
+                                    onClick={() => toggleSection('prefs')}
+                                >
+                                    <span className="fw-semibold text-white">
                                         Preferencias de entrenamiento
-                                    </h6>
+                                    </span>
+                                    <i
+                                        className={`bi ${
+                                            sectionsOpen.prefs
+                                                ? 'bi-chevron-up'
+                                                : 'bi-chevron-down'
+                                        } text-white`}
+                                    />
+                                </button>
 
-                                    <div className="form-check form-switch mb-2">
-                                        <input
-                                            id="pref-sonido"
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            checked={form.aviso_sonoro}
-                                            onChange={(e) =>
-                                                setForm((p) => ({
-                                                    ...p,
-                                                    aviso_sonoro:
-                                                        e.target.checked,
-                                                }))
-                                            }
-                                        />
-                                        <label
-                                            className="form-check-label text-white"
-                                            htmlFor="pref-sonido"
-                                        >
-                                            Aviso sonoro al terminar el descanso
-                                        </label>
-                                    </div>
+                                <div
+                                    style={{
+                                        maxHeight: sectionsOpen.prefs
+                                            ? '420px'
+                                            : '0',
+                                        overflow: 'hidden',
+                                        opacity: sectionsOpen.prefs ? 1 : 0,
+                                        transition:
+                                            'max-height 260ms ease, opacity 220ms ease',
+                                        marginTop: sectionsOpen.prefs
+                                            ? '0.75rem'
+                                            : '0',
+                                    }}
+                                >
+                                    <div className="mb-3 rounded border border-secondary p-3 text-white">
+                                        <div className="form-check form-switch mb-2">
+                                            <input
+                                                id="pref-sonido"
+                                                className="form-check-input"
+                                                type="checkbox"
+                                                checked={form.aviso_sonoro}
+                                                onChange={(e) =>
+                                                    setForm((p) => ({
+                                                        ...p,
+                                                        aviso_sonoro:
+                                                            e.target.checked,
+                                                    }))
+                                                }
+                                            />
+                                            <label
+                                                className="form-check-label text-white"
+                                                htmlFor="pref-sonido"
+                                            >
+                                                Aviso sonoro al terminar el
+                                                descanso
+                                            </label>
+                                        </div>
 
-                                    <div className="form-check form-switch mb-2">
-                                        <input
-                                            id="pref-vibracion"
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            checked={form.aviso_vibracion}
-                                            onChange={(e) =>
-                                                setForm((p) => ({
-                                                    ...p,
-                                                    aviso_vibracion:
-                                                        e.target.checked,
-                                                }))
-                                            }
-                                        />
-                                        <label
-                                            className="form-check-label text-white"
-                                            htmlFor="pref-vibracion"
-                                        >
-                                            Vibración al terminar el descanso
-                                        </label>
-                                    </div>
+                                        <div className="form-check form-switch mb-2">
+                                            <input
+                                                id="pref-vibracion"
+                                                className="form-check-input"
+                                                type="checkbox"
+                                                checked={form.aviso_vibracion}
+                                                onChange={(e) =>
+                                                    setForm((p) => ({
+                                                        ...p,
+                                                        aviso_vibracion:
+                                                            e.target.checked,
+                                                    }))
+                                                }
+                                            />
+                                            <label
+                                                className="form-check-label text-white"
+                                                htmlFor="pref-vibracion"
+                                            >
+                                                Vibración al terminar el
+                                                descanso
+                                            </label>
+                                        </div>
 
-                                    <div className="form-check form-switch mb-2">
-                                        <input
-                                            id="pref-visual"
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            checked={form.aviso_visual}
-                                            onChange={(e) =>
-                                                setForm((p) => ({
-                                                    ...p,
-                                                    aviso_visual:
-                                                        e.target.checked,
-                                                }))
-                                            }
-                                        />
-                                        <label
-                                            className="form-check-label text-white"
-                                            htmlFor="pref-visual"
-                                        >
-                                            Aviso visual al terminar el descanso
-                                        </label>
-                                    </div>
+                                        <div className="form-check form-switch mb-2">
+                                            <input
+                                                id="pref-visual"
+                                                className="form-check-input"
+                                                type="checkbox"
+                                                checked={form.aviso_visual}
+                                                onChange={(e) =>
+                                                    setForm((p) => ({
+                                                        ...p,
+                                                        aviso_visual:
+                                                            e.target.checked,
+                                                    }))
+                                                }
+                                            />
+                                            <label
+                                                className="form-check-label text-white"
+                                                htmlFor="pref-visual"
+                                            >
+                                                Aviso visual al terminar el
+                                                descanso
+                                            </label>
+                                        </div>
 
-                                    <div className="form-check form-switch">
-                                        <input
-                                            id="pref-auto-descanso"
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            checked={form.descanso_auto_inicio}
-                                            onChange={(e) =>
-                                                setForm((p) => ({
-                                                    ...p,
-                                                    descanso_auto_inicio:
-                                                        e.target.checked,
-                                                }))
-                                            }
-                                        />
-                                        <label
-                                            className="form-check-label text-white"
-                                            htmlFor="pref-auto-descanso"
+                                        <div className="form-check form-switch mb-3">
+                                            <input
+                                                id="pref-auto-descanso"
+                                                className="form-check-input"
+                                                type="checkbox"
+                                                checked={
+                                                    form.descanso_auto_inicio
+                                                }
+                                                onChange={(e) =>
+                                                    setForm((p) => ({
+                                                        ...p,
+                                                        descanso_auto_inicio:
+                                                            e.target.checked,
+                                                    }))
+                                                }
+                                            />
+                                            <label
+                                                className="form-check-label text-white"
+                                                htmlFor="pref-auto-descanso"
+                                            >
+                                                Iniciar descanso automáticamente
+                                                al guardar serie
+                                            </label>
+                                        </div>
+
+                                        <button
+                                            className="btn btn-primary w-100"
+                                            onClick={saveProfile}
+                                            disabled={saving}
                                         >
-                                            Iniciar descanso automáticamente al
-                                            guardar serie
-                                        </label>
+                                            {saving
+                                                ? 'Guardando...'
+                                                : 'Guardar preferencias'}
+                                        </button>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
 
+                        <div className="card mb-3 border-secondary bg-black text-white">
+                            <div className="card-body">
                                 <button
-                                    className="btn btn-primary w-100"
-                                    onClick={saveProfile}
-                                    disabled={saving}
+                                    className="btn btn-dark d-flex align-items-center justify-content-between w-100 border border-secondary"
+                                    onClick={() => toggleSection('password')}
                                 >
-                                    {saving
-                                        ? 'Guardando...'
-                                        : 'Guardar cambios'}
+                                    <span className="fw-semibold text-white">
+                                        Cambiar contraseña
+                                    </span>
+                                    <i
+                                        className={`bi ${
+                                            sectionsOpen.password
+                                                ? 'bi-chevron-up'
+                                                : 'bi-chevron-down'
+                                        } text-white`}
+                                    />
                                 </button>
+
+                                <div
+                                    style={{
+                                        maxHeight: sectionsOpen.password
+                                            ? '360px'
+                                            : '0',
+                                        overflow: 'hidden',
+                                        opacity: sectionsOpen.password ? 1 : 0,
+                                        transition:
+                                            'max-height 260ms ease, opacity 220ms ease',
+                                        marginTop: sectionsOpen.password
+                                            ? '0.75rem'
+                                            : '0',
+                                    }}
+                                >
+                                    <div className="mb-2">
+                                        <label className="form-label text-light">
+                                            Contraseña actual
+                                        </label>
+                                        <input
+                                            type="password"
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            value={
+                                                passwordForm.current_password
+                                            }
+                                            onChange={(e) =>
+                                                setPasswordForm((p) => ({
+                                                    ...p,
+                                                    current_password:
+                                                        e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="mb-2">
+                                        <label className="form-label text-light">
+                                            Nueva contraseña
+                                        </label>
+                                        <input
+                                            type="password"
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            value={passwordForm.password}
+                                            onChange={(e) =>
+                                                setPasswordForm((p) => ({
+                                                    ...p,
+                                                    password: e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label className="form-label text-light">
+                                            Confirmar nueva contraseña
+                                        </label>
+                                        <input
+                                            type="password"
+                                            className="form-control text-white"
+                                            style={{
+                                                backgroundColor: '#1f1f1f',
+                                                borderColor: '#3a3a3a',
+                                            }}
+                                            value={
+                                                passwordForm.password_confirmation
+                                            }
+                                            onChange={(e) =>
+                                                setPasswordForm((p) => ({
+                                                    ...p,
+                                                    password_confirmation:
+                                                        e.target.value,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+
+                                    <button
+                                        className="btn btn-outline-light w-100"
+                                        onClick={savePassword}
+                                        disabled={savingPassword}
+                                    >
+                                        {savingPassword
+                                            ? 'Actualizando...'
+                                            : 'Actualizar contraseña'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
 

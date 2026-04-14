@@ -6,7 +6,11 @@ import AuthSimpleLayout from '@/layouts/auth/auth-simple-layout';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-export default function Login() {
+export default function Login({
+    showForgotHint = false,
+}: {
+    showForgotHint?: boolean;
+}) {
     const form = useForm({
         email: '',
         password: '',
@@ -56,9 +60,26 @@ export default function Login() {
 
                 <div className="text-right text-sm text-muted-foreground">
                     <a href="/forgot-password" className="hover:underline">
-                        Olvidaste tu contraseña?
+                        ¿Has olvidado tu contraseña?
                     </a>
                 </div>
+
+                {showForgotHint && (
+                    <div className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                        <div className="mb-1 font-medium">
+                            ¿Has olvidado tu contraseña?
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                            <span>Puedes recuperarla en un momento.</span>
+                            <a
+                                href="/forgot-password"
+                                className="font-semibold text-blue-700 underline hover:text-blue-800"
+                            >
+                                Recuperar contraseña
+                            </a>
+                        </div>
+                    </div>
+                )}
 
                 <Button
                     type="submit"
