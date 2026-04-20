@@ -92,6 +92,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/rutinas/{id}', [RutinaController::class, 'update']);
         Route::delete('/rutinas/{id}', [RutinaController::class, 'destroy']);
         Route::post('/rutinas/{rutina}/ejercicios', [RutinaEjercicioController::class, 'store']);
+        Route::patch('/rutinas/{rutina}/ejercicios/reorder', [RutinaEjercicioController::class, 'reorder']);
+        Route::patch('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'update']);
+        Route::delete('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'destroy']);
 
         Route::post('/entrenos', [EntrenoController::class, 'store']);
         Route::get('/entrenos/activo', [EntrenoController::class, 'activo']);
