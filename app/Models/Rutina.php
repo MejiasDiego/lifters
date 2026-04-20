@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Rutina extends Model
 {
+    use HasFactory;
+
     protected $table = 'rutinas';
 
     protected $fillable = [
@@ -14,9 +19,13 @@ class Rutina extends Model
         'user_id',
     ];
 
-   public function ejercicios()
-{
-    return $this->hasMany(RutinaEjercicio::class);
-}
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
+    public function ejercicios(): HasMany
+    {
+        return $this->hasMany(RutinaEjercicio::class);
+    }
 }

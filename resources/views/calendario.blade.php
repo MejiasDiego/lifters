@@ -3,7 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Calendario</title>
+    <script>
+        window.__LIFTER_AUTH = {{ auth()->check() ? 'true' : 'false' }};
+        window.__LIFTER_UNITS = {
+            unidad_peso: "{{ auth()->user()->unidad_peso ?? session('unidad_peso', 'kg') }}",
+            unidad_distancia: "{{ auth()->user()->unidad_distancia ?? session('unidad_distancia', 'km') }}",
+            unidad_medida: "{{ auth()->user()->unidad_medida ?? session('unidad_medida', 'cm') }}",
+        };
+    </script>
 
     @viteReactRefresh
     @vite('resources/js/calendario.jsx')

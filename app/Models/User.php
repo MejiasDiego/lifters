@@ -4,7 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -21,8 +20,18 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'must_change_password',
+        'unidad_peso',
+        'unidad_distancia',
+        'unidad_medida',
+        'avatar_path',
+        'aviso_sonoro',
+        'aviso_vibracion',
+        'aviso_visual',
+        'descanso_auto_inicio',
     ];
 
     /**
@@ -48,6 +57,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'aviso_sonoro' => 'boolean',
+            'aviso_vibracion' => 'boolean',
+            'aviso_visual' => 'boolean',
+            'descanso_auto_inicio' => 'boolean',
         ];
     }
 }

@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react';
+import BottomNav from './shared/BottomNav.jsx';
+
+function getCsrfToken() {
+    const tag = document.querySelector('meta[name="csrf-token"]');
+    return tag ? tag.getAttribute('content') : '';
+}
 
 export default function AgregarEjercicioApp() {
     const [ejercicios, setEjercicios] = useState([]);
@@ -22,13 +28,16 @@ export default function AgregarEjercicioApp() {
 
     const crearRutina = async () => {
         // 1. Crear la rutina
-        const resRutina = await fetch('http://127.0.0.1:8000/api/rutinas', {
+        const resRutina = await fetch('/api/rutinas', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            credentials: 'same-origin',
             body: JSON.stringify({
                 nombre: nombreRutina,
                 descripcion: '',
-                user_id: 6,
             }),
         });
 
@@ -36,16 +45,17 @@ export default function AgregarEjercicioApp() {
         const rutinaId = dataRutina.rutina_id;
 
         // 2. Añadir ejercicios a esa rutina
-        await fetch(
-            `http://127.0.0.1:8000/api/rutinas/${rutinaId}/ejercicios`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ejercicios: seleccionados,
-                }),
+        await fetch(`/api/rutinas/${rutinaId}/ejercicios`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
             },
-        );
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                ejercicios: seleccionados,
+            }),
+        });
 
         alert('Rutina creada correctamente');
         window.location.href = '/entrenamiento';
@@ -70,7 +80,7 @@ export default function AgregarEjercicioApp() {
                 </button>
             </div>
 
-            <div className="container py-3">
+            <div className="container py-3 pb-5">
                 <input
                     type="text"
                     className="form-control mb-3"
@@ -115,6 +125,8 @@ export default function AgregarEjercicioApp() {
                     ))}
                 </div>
             </div>
+
+            <BottomNav active="entrenamiento" />
         </div>
     );
 }

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -19,7 +20,21 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect('/entrenamiento');
+});
+
+test('users can authenticate using username in login screen', function () {
+    $user = User::factory()->withoutTwoFactor()->create([
+        'username' => 'usuari_demo',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'usuari_demo',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect('/entrenamiento');
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -59,6 +74,27 @@ test('users can not authenticate with invalid password', function () {
     ]);
 
     $this->assertGuest();
+});
+
+test('login shows forgot password hint after three failed attempts', function () {
+    $user = User::factory()->create([
+        'email' => 'hint_test@example.com',
+    ]);
+
+    for ($i = 0; $i < 3; $i++) {
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ]);
+    }
+
+    $response = $this->get(route('login'));
+
+    $response->assertStatus(200);
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('showForgotHint', true)
+    );
 });
 
 test('users can logout', function () {

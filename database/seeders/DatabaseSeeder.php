@@ -13,15 +13,26 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         User::firstOrCreate(
             ['email' => 'test@example.com'],
             [
                 'name' => 'Test User',
+                'username' => 'testuser',
                 'password' => 'password',
+                'must_change_password' => false,
+                'unidad_peso' => 'kg',
+                'unidad_distancia' => 'km',
+                'unidad_medida' => 'cm',
                 'email_verified_at' => now(),
             ]
         );
+
+        $this->call([
+            MusculosSeeder::class,
+            EquipamientoSeeder::class,
+            EjerciciosSeeder::class,
+            DemoFlowSeeder::class,
+            MarzoDemoEntrenosSeeder::class,
+        ]);
     }
 }

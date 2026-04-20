@@ -1,120 +1,117 @@
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import AuthLayout from '@/layouts/auth-layout';
-import { register } from '@/routes';
-import { store } from '@/routes/login';
-import { request } from '@/routes/password';
-import { Form, Head } from '@inertiajs/react';
-
-interface LoginProps {
-    status?: string;
-    canResetPassword: boolean;
-    canRegister: boolean;
-}
+import AuthSimpleLayout from '@/layouts/auth/auth-simple-layout';
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
 export default function Login({
-    status,
-    canResetPassword,
-    canRegister,
-}: LoginProps) {
+    showForgotHint = false,
+}: {
+    showForgotHint?: boolean;
+}) {
+    const form = useForm({
+        email: '',
+        password: '',
+    });
+
+    function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        form.post('/login');
+    }
+
     return (
-        <AuthLayout
-            title="Log in to your account"
-            description="Enter your email and password below to log in"
+        <AuthSimpleLayout
+            title="Iniciar sesion"
+            description="Accede a tu cuenta"
+            icon="/images/lifter_favicon.png"
         >
-            <Head title="Log in" />
+            <Head title="Iniciar sesion" />
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Forgot password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder="Password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
-                            >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
-                        </div>
-
-                        {canRegister && (
-                            <div className="text-center text-sm text-muted-foreground">
-                                Don't have an account?{' '}
-                                <TextLink href={register()} tabIndex={5}>
-                                    Sign up
-                                </TextLink>
-                            </div>
-                        )}
-                    </>
-                )}
-            </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
+            <form onSubmit={submit} className="flex flex-col gap-6">
+                <div className="grid gap-2">
+                    <Label htmlFor="email">
+                        Correo electronico o nombre de usuario
+                    </Label>
+                    <Input
+                        id="email"
+                        type="text"
+                        placeholder="usuario o correo"
+                        value={form.data.email}
+                        onChange={(e) => form.setData('email', e.target.value)}
+                    />
+                    <InputError message={form.errors.email} />
                 </div>
-            )}
-        </AuthLayout>
+
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Contrasena</Label>
+                    <Input
+                        id="password"
+                        type="password"
+                        placeholder="minimo 6 caracteres"
+                        value={form.data.password}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
+                    />
+                    <InputError message={form.errors.password} />
+                </div>
+
+                <div className="text-right text-sm text-muted-foreground">
+                    <a href="/forgot-password" className="hover:underline">
+                        ¿Has olvidado tu contraseña?
+                    </a>
+                </div>
+
+                {showForgotHint && (
+                    <div className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                        <div className="mb-1 font-medium">
+                            ¿Has olvidado tu contraseña?
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                            <span>Puedes recuperarla en un momento.</span>
+                            <a
+                                href="/forgot-password"
+                                className="font-semibold text-blue-700 underline hover:text-blue-800"
+                            >
+                                Recuperar contraseña
+                            </a>
+                        </div>
+                    </div>
+                )}
+
+                <Button
+                    type="submit"
+                    className="w-full bg-blue-600 text-white hover:bg-blue-700"
+                    disabled={form.processing}
+                >
+                    Iniciar sesion
+                </Button>
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="flex w-full items-center justify-center gap-3 border border-neutral-300 bg-white text-black hover:bg-neutral-100"
+                    onClick={() => (window.location.href = '/auth/google')}
+                >
+                    <img
+                        src="/images/auth/google-logo.png"
+                        className="h-5 w-5"
+                    />
+                    Iniciar sesion con Google
+                </Button>
+
+                <div className="text-center text-sm text-muted-foreground">
+                    No tienes cuenta?{' '}
+                    <a
+                        href="/register"
+                        className="font-medium text-blue-600 hover:underline"
+                    >
+                        Registrate
+                    </a>
+                </div>
+            </form>
+        </AuthSimpleLayout>
     );
 }

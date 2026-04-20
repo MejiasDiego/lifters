@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { formatWeightFromKg } from './shared/units.js';
 
 export default function DetalleEjercicioApp() {
     const [activeTab, setActiveTab] = useState('resumen');
     const [isPlaying, setIsPlaying] = useState(true);
     const [ejercicio, setEjercicio] = useState(null);
     const [selectedGraph, setSelectedGraph] = useState('peso');
+    const [selectedRange, setSelectedRange] = useState('all');
+    const [selectedPointIndex, setSelectedPointIndex] = useState(null);
+    const chartContainerRef = useRef(null);
 
     // Obtener ID desde la URL
     const ejercicioId = window.location.pathname.split('/').pop();
@@ -14,28 +18,10 @@ export default function DetalleEjercicioApp() {
         ?.map((p) => p.replace(/^[.;\s]+/, '').trim())
         ?.filter((p) => p.length > 0);
 
-    // Datos de ejemplo (se usan si la API no devuelve historial)
-    const placeholderGraphData = {
-        peso: [18, 22, 20, 24, 28, 30, 32],
-        volumen: [4000, 5200, 4800, 6000, 7000, 7800, 8200],
-        series: [6, 8, 7, 10, 12, 13, 14],
-        reps: [60, 72, 68, 80, 95, 102, 112],
-    };
-
-    const placeholderLabels = [
-        'Nov',
-        'Dic',
-        'Ene 1',
-        'Ene 5',
-        'Ene 8',
-        'Ene 10',
-        'Ene 12',
-    ];
-
     // Fetch ejercicio desde la API
     useEffect(() => {
         let mounted = true;
-        fetch(`/api/ejercicios/${ejercicioId}`)
+        fetch(`/api/ejercicios/${ejercicioId}?range=${selectedRange}`)
             .then((res) => {
                 if (!res.ok) throw new Error('No se pudo cargar el ejercicio');
                 return res.json();
@@ -54,52 +40,136 @@ export default function DetalleEjercicioApp() {
         return () => {
             mounted = false;
         };
-    }, [ejercicioId]);
+    }, [ejercicioId, selectedRange]);
 
-    // Seleccionar datos para el gráfico: preferimos historial real si existe
-    const graphData = ejercicio?.historial ?? placeholderGraphData;
-    const labels = ejercicio?.historial_labels ?? placeholderLabels;
+    // Seleccionar datos para el gráfico (solo datos reales)
+    const graphData = ejercicio?.historial ?? {
+        peso: [],
+        volumen: [],
+        series: [],
+        reps: [],
+    };
+    const labels = ejercicio?.historial_labels ?? [];
 
     // Cálculos para el gráfico (con protecciones)
     const currentSeries = graphData[selectedGraph] ?? [];
     const maxValue = currentSeries.length ? Math.max(...currentSeries) : 0;
     const minValue = currentSeries.length ? Math.min(...currentSeries) : 0;
 
-    // Evitar división por cero: si max==min, dibujamos una línea plana en la mitad
-    const points = (() => {
-        if (!currentSeries.length) return '';
-        if (maxValue === minValue) {
-            // todos iguales: dibujar puntos en la mitad vertical
-            return currentSeries
-                .map((_, i) => {
-                    const x = (i / (currentSeries.length - 1)) * 300;
-                    const y = 110 - 45; // centro aproximado
-                    return `${x},${y}`;
-                })
-                .join(' ');
-        }
-        return currentSeries
-            .map((v, i) => {
-                const x = (i / (currentSeries.length - 1)) * 300;
-                const y = 110 - ((v - minValue) / (maxValue - minValue)) * 90;
-                return `${x},${y}`;
-            })
-            .join(' ');
+    const metricLabel = {
+        peso: 'Peso',
+        volumen: 'Volumen',
+        series: 'Series',
+        reps: 'Repeticiones',
+    };
+
+    const metricUnit = {
+        peso: 'kg',
+        volumen: 'kg',
+        series: 'series',
+        reps: 'reps',
+    };
+
+    const CHART_MIN_X = 24;
+    const CHART_MAX_X = 276;
+    const CHART_WIDTH = CHART_MAX_X - CHART_MIN_X;
+
+    const chartPoints = (() => {
+        if (!currentSeries.length) return [];
+
+        return currentSeries.map((v, i) => {
+            const x =
+                currentSeries.length === 1
+                    ? 150
+                    : CHART_MIN_X +
+                      (i / (currentSeries.length - 1)) * CHART_WIDTH;
+
+            const y =
+                maxValue === minValue
+                    ? 65
+                    : 110 - ((v - minValue) / (maxValue - minValue)) * 90;
+
+            return { x, y, value: v, label: labels[i] ?? '—' };
+        });
     })();
 
+    const points = chartPoints.map((p) => `${p.x},${p.y}`).join(' ');
+
+    const xMarkers = (() => {
+        if (!labels.length) return [];
+
+        const indexes =
+            labels.length <= 3
+                ? labels.map((_, i) => i)
+                : [0, Math.floor((labels.length - 1) / 2), labels.length - 1];
+
+        return Array.from(new Set(indexes)).map((index) => ({
+            index,
+            x:
+                labels.length === 1
+                    ? 150
+                    : CHART_MIN_X + (index / (labels.length - 1)) * CHART_WIDTH,
+            label: labels[index],
+        }));
+    })();
+
+    const selectedPoint =
+        selectedPointIndex === null
+            ? null
+            : (chartPoints[selectedPointIndex] ?? null);
+
+    const selectedPointLeftPercent = selectedPoint
+        ? Math.max(18, Math.min(82, (selectedPoint.x / 300) * 100))
+        : 0;
+    const selectedPointTopPx = selectedPoint
+        ? Math.max(18, Math.min(120, selectedPoint.y * 1.2))
+        : 0;
+
+    useEffect(() => {
+        setSelectedPointIndex(null);
+    }, [selectedGraph, selectedRange, ejercicioId]);
+
+    useEffect(() => {
+        if (selectedPointIndex === null) {
+            return;
+        }
+
+        const handleDocumentClick = (event) => {
+            const node = chartContainerRef.current;
+
+            if (!node) {
+                return;
+            }
+
+            if (!node.contains(event.target)) {
+                setSelectedPointIndex(null);
+            }
+        };
+
+        document.addEventListener('click', handleDocumentClick);
+
+        return () => {
+            document.removeEventListener('click', handleDocumentClick);
+        };
+    }, [selectedPointIndex]);
+
     const recordText = {
-        peso: currentSeries.length
-            ? `${Math.max(...(graphData.peso ?? []))} kg`
-            : '—',
-        volumen: currentSeries.length
-            ? `${Math.max(...(graphData.volumen ?? []))} kg`
-            : '—',
-        series: currentSeries.length
-            ? `${Math.max(...(graphData.series ?? []))} series`
-            : '—',
-        reps: currentSeries.length
-            ? `${Math.max(...(graphData.reps ?? []))} reps`
-            : '—',
+        peso:
+            graphData.peso && graphData.peso.length
+                ? `${Math.max(...graphData.peso)} kg`
+                : '—',
+        volumen:
+            graphData.volumen && graphData.volumen.length
+                ? `${Math.max(...graphData.volumen)} kg`
+                : '—',
+        series:
+            graphData.series && graphData.series.length
+                ? `${Math.max(...graphData.series)} series`
+                : '—',
+        reps:
+            graphData.reps && graphData.reps.length
+                ? `${Math.max(...graphData.reps)} reps`
+                : '—',
     };
 
     const recordDate = {
@@ -257,6 +327,23 @@ export default function DetalleEjercicioApp() {
                             </span>
                         </div>
 
+                        <div className="d-flex mb-3 gap-2">
+                            {[
+                                ['all', 'Todo'],
+                                ['3m', '3M'],
+                                ['30d', '30D'],
+                                ['7d', '7D'],
+                            ].map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    className={`btn btn-sm ${selectedRange === value ? 'btn-primary' : 'btn-outline-light'}`}
+                                    onClick={() => setSelectedRange(value)}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+
                         {/* RÉCORD + FECHA */}
                         <div className="d-flex justify-content-between mb-2">
                             <span
@@ -275,12 +362,15 @@ export default function DetalleEjercicioApp() {
 
                         {/* GRÁFICO LINEAL */}
                         <div
+                            ref={chartContainerRef}
                             className="mb-3 rounded"
                             style={{
                                 backgroundColor: '#1f1f1f',
                                 height: '180px',
                                 padding: '10px',
+                                position: 'relative',
                             }}
+                            onClick={() => setSelectedPointIndex(null)}
                         >
                             <svg
                                 width="100%"
@@ -317,28 +407,82 @@ export default function DetalleEjercicioApp() {
                                 />
 
                                 {/* Puntos */}
-                                {currentSeries.map((v, i) => {
-                                    const x =
-                                        (i / (currentSeries.length - 1)) * 300;
-                                    const y =
-                                        currentSeries.length &&
-                                        maxValue !== minValue
-                                            ? 110 -
-                                              ((v - minValue) /
-                                                  (maxValue - minValue)) *
-                                                  90
-                                            : 110 - 45;
+                                {chartPoints.map((point, i) => {
                                     return (
                                         <circle
                                             key={i}
-                                            cx={x}
-                                            cy={y}
-                                            r="3"
-                                            fill="#0d6efd"
+                                            cx={point.x}
+                                            cy={point.y}
+                                            r={
+                                                selectedPointIndex === i
+                                                    ? '5'
+                                                    : '3.5'
+                                            }
+                                            fill={
+                                                selectedPointIndex === i
+                                                    ? '#4ea2ff'
+                                                    : '#0d6efd'
+                                            }
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                setSelectedPointIndex(i);
+                                            }}
                                         />
                                     );
                                 })}
+
+                                {xMarkers.map((marker) => (
+                                    <text
+                                        key={marker.index}
+                                        x={marker.x}
+                                        y="116"
+                                        fill="gray"
+                                        fontSize="8"
+                                        textAnchor={
+                                            marker.index === 0
+                                                ? 'start'
+                                                : marker.index ===
+                                                    labels.length - 1
+                                                  ? 'end'
+                                                  : 'middle'
+                                        }
+                                    >
+                                        {marker.label}
+                                    </text>
+                                ))}
                             </svg>
+
+                            {selectedPoint && (
+                                <div
+                                    className="position-absolute rounded border border-primary p-2"
+                                    style={{
+                                        left: `${selectedPointLeftPercent}%`,
+                                        transform: 'translateX(-50%)',
+                                        top: `${selectedPointTopPx - 52}px`,
+                                        width: '112px',
+                                        backgroundColor: 'rgba(0,0,0,0.85)',
+                                        fontSize: '0.75rem',
+                                        zIndex: 20,
+                                        pointerEvents: 'none',
+                                    }}
+                                >
+                                    <div className="text-secondary">
+                                        {selectedPoint.label}
+                                    </div>
+                                    <div className="fw-semibold text-white">
+                                        {metricLabel[selectedGraph]}:{' '}
+                                        {selectedPoint.value}{' '}
+                                        {metricUnit[selectedGraph]}
+                                    </div>
+                                </div>
+                            )}
+
+                            {currentSeries.length === 0 && (
+                                <div className="small mt-2 text-secondary">
+                                    No hay datos en este rango temporal.
+                                </div>
+                            )}
                         </div>
 
                         {/* BOTONES DE SELECCIÓN DE GRÁFICO */}
@@ -511,7 +655,11 @@ export default function DetalleEjercicioApp() {
                                                 {row.reps}
                                             </span>
                                             <span style={{ color: '#0d6efd' }}>
-                                                {row.peso} kg
+                                                {formatWeightFromKg(
+                                                    row.peso,
+                                                    undefined,
+                                                    1,
+                                                )}
                                             </span>
                                         </div>
                                         <div
@@ -524,49 +672,9 @@ export default function DetalleEjercicioApp() {
                                     </div>
                                 ))
                             ) : (
-                                <>
-                                    <div className="d-flex justify-content-between align-items-center py-2">
-                                        <span className="text-white">12</span>
-                                        <span style={{ color: '#0d6efd' }}>
-                                            28 kg
-                                        </span>
-                                    </div>
-                                    <div
-                                        style={{
-                                            height: '1px',
-                                            backgroundColor: '#333',
-                                            width: '100%',
-                                        }}
-                                    ></div>
-
-                                    <div className="d-flex justify-content-between align-items-center py-2">
-                                        <span className="text-white">10</span>
-                                        <span style={{ color: '#0d6efd' }}>
-                                            30 kg
-                                        </span>
-                                    </div>
-                                    <div
-                                        style={{
-                                            height: '1px',
-                                            backgroundColor: '#333',
-                                            width: '100%',
-                                        }}
-                                    ></div>
-
-                                    <div className="d-flex justify-content-between align-items-center py-2">
-                                        <span className="text-white">8</span>
-                                        <span style={{ color: '#0d6efd' }}>
-                                            32 kg
-                                        </span>
-                                    </div>
-                                    <div
-                                        style={{
-                                            height: '1px',
-                                            backgroundColor: '#333',
-                                            width: '100%',
-                                        }}
-                                    ></div>
-                                </>
+                                <div className="py-2 text-secondary">
+                                    No hay records de serie para este ejercicio.
+                                </div>
                             )}
                         </div>
                     </div>
@@ -645,7 +753,10 @@ export default function DetalleEjercicioApp() {
                 {activeTab === 'historia' && (
                     <div className="d-flex flex-column gap-4">
                         <div>
-                            <div className="fw-bold fs-5 mb-1">Brazo</div>
+                            <div className="fw-bold fs-5 mb-1">
+                                {ejercicio?.musculo_principal?.nombre ||
+                                    'Grupo muscular'}
+                            </div>
 
                             <div
                                 className="mb-1 text-secondary"
@@ -706,38 +817,10 @@ export default function DetalleEjercicioApp() {
                                         ),
                                     )
                                 ) : (
-                                    <>
-                                        <div
-                                            className="d-flex justify-content-between py-2"
-                                            style={{
-                                                backgroundColor: '#000000',
-                                            }}
-                                        >
-                                            <span>1</span>
-                                            <span>25 kg</span>
-                                            <span>10</span>
-                                        </div>
-                                        <div
-                                            className="d-flex justify-content-between py-2"
-                                            style={{
-                                                backgroundColor: '#1f1f1f',
-                                            }}
-                                        >
-                                            <span>2</span>
-                                            <span>25 kg</span>
-                                            <span>10</span>
-                                        </div>
-                                        <div
-                                            className="d-flex justify-content-between py-2"
-                                            style={{
-                                                backgroundColor: '#000000',
-                                            }}
-                                        >
-                                            <span>3</span>
-                                            <span>25 kg</span>
-                                            <span>8</span>
-                                        </div>
-                                    </>
+                                    <div className="py-2 text-secondary">
+                                        No hay historial de series para este
+                                        ejercicio.
+                                    </div>
                                 )}
                             </div>
                         </div>

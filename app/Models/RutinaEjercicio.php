@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RutinaEjercicio extends Model
 {
+    use HasFactory;
+
     protected $table = 'rutina_ejercicio';
 
     protected $fillable = [
@@ -19,15 +23,23 @@ class RutinaEjercicio extends Model
         'notas',
     ];
 
-    // Relación inversa con Rutina
-    public function rutina()
+    protected function casts(): array
+    {
+        return [
+            'orden' => 'integer',
+            'series' => 'integer',
+            'peso' => 'float',
+            'descanso' => 'integer',
+        ];
+    }
+
+    public function rutina(): BelongsTo
     {
         return $this->belongsTo(Rutina::class);
     }
 
-    public function ejercicio()
-{
-    return $this->belongsTo(Ejercicio::class, 'ejercicio_id');
-}
-
+    public function ejercicio(): BelongsTo
+    {
+        return $this->belongsTo(Ejercicio::class, 'ejercicio_id');
+    }
 }

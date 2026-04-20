@@ -1,115 +1,130 @@
-import { login } from '@/routes';
-import { store } from '@/routes/register';
-import { Form, Head } from '@inertiajs/react';
-
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import AuthLayout from '@/layouts/auth-layout';
+import AuthSimpleLayout from '@/layouts/auth/auth-simple-layout';
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
 export default function Register() {
+    const form = useForm({
+        name: '',
+        username: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
+
+    function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        form.post('/register');
+    }
+
     return (
-        <AuthLayout
-            title="Create an account"
-            description="Enter your details below to create your account"
+        <AuthSimpleLayout
+            title="Crear una cuenta"
+            description="Registrate para empezar a usar Lifters"
+            icon="/images/lifter_favicon.png"
         >
-            <Head title="Register" />
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
-                                />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
-                            </div>
+            <Head title="Registrarse" />
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
+            <form onSubmit={submit} className="flex flex-col gap-6">
+                <div className="grid gap-2">
+                    <Label htmlFor="name">Nombre completo</Label>
+                    <Input
+                        id="name"
+                        type="text"
+                        placeholder="Tu nombre"
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                    />
+                    <InputError message={form.errors.name} />
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="username">Nombre de usuario</Label>
+                    <Input
+                        id="username"
+                        type="text"
+                        placeholder="nombre_usuario (obligatorio)"
+                        value={form.data.username}
+                        onChange={(e) =>
+                            form.setData('username', e.target.value)
+                        }
+                    />
+                    <InputError message={form.errors.username} />
+                    <p className="text-xs text-muted-foreground">
+                        Min. 3 carácteres. Solo letras, números, punto, guión o
+                        barra baja.
+                    </p>
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <Input
-                                    id="password_confirmation"
-                                    type="password"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="email">Correo electrónico</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        placeholder="exemple@gmail.com"
+                        value={form.data.email}
+                        onChange={(e) => form.setData('email', e.target.value)}
+                    />
+                    <InputError message={form.errors.email} />
+                </div>
 
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
-                        </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Contraseña</Label>
+                    <Input
+                        id="password"
+                        type="password"
+                        placeholder="mínimo 6 carácteres"
+                        value={form.data.password}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
+                    />
+                    <InputError message={form.errors.password} />
+                </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
-                        </div>
-                    </>
-                )}
-            </Form>
-        </AuthLayout>
+                <div className="grid gap-2">
+                    <Label htmlFor="password_confirmation">
+                        Confirma la contrasenya
+                    </Label>
+                    <Input
+                        id="password_confirmation"
+                        type="password"
+                        placeholder="Repite la contraseña"
+                        value={form.data.password_confirmation}
+                        onChange={(e) =>
+                            form.setData(
+                                'password_confirmation',
+                                e.target.value,
+                            )
+                        }
+                    />
+                    <InputError message={form.errors.password_confirmation} />
+                </div>
+
+                <Button
+                    type="submit"
+                    className="w-full bg-blue-600 text-white hover:bg-blue-700"
+                    disabled={form.processing}
+                >
+                    Crea el compte
+                </Button>
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="flex w-full items-center justify-center gap-3 border border-neutral-300 bg-white text-black hover:bg-neutral-100"
+                    onClick={() => (window.location.href = '/auth/google')}
+                >
+                    <img
+                        src="/images/auth/google-logo.png"
+                        className="h-5 w-5"
+                    />
+                    Continua con Google
+                </Button>
+            </form>
+        </AuthSimpleLayout>
     );
 }
