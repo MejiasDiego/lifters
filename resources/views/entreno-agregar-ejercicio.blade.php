@@ -8,9 +8,9 @@
     <script>
         window.__LIFTER_AUTH = {{ auth()->check() ? 'true' : 'false' }};
         window.__LIFTER_UNITS = {
-            unidad_peso: "{{ auth()->user()->unidad_peso ?? session('unidad_peso', 'kg') }}",
-            unidad_distancia: "{{ auth()->user()->unidad_distancia ?? session('unidad_distancia', 'km') }}",
-            unidad_medida: "{{ auth()->user()->unidad_medida ?? session('unidad_medida', 'cm') }}",
+            unidad_peso: "{{ optional(auth()->user())->unidad_peso ?? session('unidad_peso', 'kg') }}",
+            unidad_distancia: "{{ optional(auth()->user())->unidad_distancia ?? session('unidad_distancia', 'km') }}",
+            unidad_medida: "{{ optional(auth()->user())->unidad_medida ?? session('unidad_medida', 'cm') }}",
         };
     </script>
 

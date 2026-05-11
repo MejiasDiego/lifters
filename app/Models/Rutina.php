@@ -17,6 +17,11 @@ class Rutina extends Model
         'nombre',
         'descripcion',
         'user_id',
+        'is_recomendada',
+    ];
+
+    protected $casts = [
+        'is_recomendada' => 'boolean',
     ];
 
     public function user(): BelongsTo

@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             MusculosSeeder::class,
             EquipamientoSeeder::class,
             EjerciciosSeeder::class,
+            RutinasPredeterminadasSeeder::class,
             DemoFlowSeeder::class,
             MarzoDemoEntrenosSeeder::class,
         ]);

@@ -9,9 +9,23 @@ use Illuminate\Http\Request;
 
 class SerieEntrenoController extends Controller
 {
+    private function findEntrenoForRequest(Request $request, $id)
+    {
+        if ($request->user()) {
+            return Entreno::where('user_id', $request->user()->id)->findOrFail($id);
+        }
+
+        $sessionId = $request->session()->get('entreno_temporal_id');
+        if ((string) $sessionId !== (string) $id) {
+            abort(404);
+        }
+
+        return Entreno::where('id', $id)->whereNull('user_id')->findOrFail($id);
+    }
+
     public function store(Request $request, $entrenoId)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($entrenoId);
+        $entreno = $this->findEntrenoForRequest($request, $entrenoId);
 
         $data = $request->validate([
             'entreno_ejercicio_id' => 'required|integer',
@@ -47,7 +61,7 @@ class SerieEntrenoController extends Controller
 
     public function update(Request $request, $entrenoId, $serieId)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($entrenoId);
+        $entreno = $this->findEntrenoForRequest($request, $entrenoId);
 
         $data = $request->validate([
             'peso' => 'nullable|numeric',
@@ -80,7 +94,7 @@ class SerieEntrenoController extends Controller
 
     public function destroy(Request $request, $entrenoId, $serieId)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($entrenoId);
+        $entreno = $this->findEntrenoForRequest($request, $entrenoId);
 
         $serie = SeriesEntreno::query()
             ->whereHas('entrenoEjercicio', function ($query) use ($entreno) {

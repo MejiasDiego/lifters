@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entreno;
+use App\Models\Rutina;
+use App\Models\RutinaEjercicio;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -55,6 +59,69 @@ class GoogleController extends Controller
 
         Auth::login($user);
 
+        $request = request();
+
+        $this->procesarRutinaPendiente($request, $user);
+        $this->procesarEntrenoPendiente($request, $user);
+
         return redirect()->intended('/entrenamiento');
+    }
+
+    private function procesarRutinaPendiente($request, $user)
+    {
+        $rutinaId = $request->session()->pull('rutina_para_copiar');
+        if (! $rutinaId) {
+            return;
+        }
+
+        $rutinaFuente = Rutina::where('user_id', 1)->find($rutinaId);
+        if (! $rutinaFuente) {
+            return;
+        }
+
+        $yaTiene = Rutina::where('user_id', $user->id)
+            ->where('nombre', $rutinaFuente->nombre)
+            ->exists();
+
+        if ($yaTiene) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $rutinaFuente) {
+            $nueva = Rutina::create([
+                'nombre' => $rutinaFuente->nombre,
+                'descripcion' => $rutinaFuente->descripcion,
+                'user_id' => $user->id,
+            ]);
+
+            $ejercicios = RutinaEjercicio::where('rutina_id', $rutinaFuente->id)
+                ->orderBy('orden')
+                ->get();
+
+            foreach ($ejercicios as $index => $ej) {
+                RutinaEjercicio::create([
+                    'rutina_id' => $nueva->id,
+                    'ejercicio_id' => $ej->ejercicio_id,
+                    'orden' => $index + 1,
+                    'series' => $ej->series,
+                    'repeticiones' => $ej->repeticiones,
+                    'peso' => $ej->peso,
+                    'descanso' => $ej->descanso,
+                    'notas' => $ej->notas,
+                ]);
+            }
+        });
+    }
+
+    private function procesarEntrenoPendiente($request, $user)
+    {
+        $entrenoId = $request->session()->pull('entreno_para_guardar');
+        if (! $entrenoId) {
+            return;
+        }
+
+        Entreno::where('id', $entrenoId)
+            ->whereNull('user_id')
+            ->update(['user_id' => $user->id]);
     }
 }

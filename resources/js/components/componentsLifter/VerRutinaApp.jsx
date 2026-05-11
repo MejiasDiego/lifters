@@ -34,6 +34,8 @@ export default function VerRutinaApp() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const pendingRequestsRef = useRef(new Set());
 
+    const isLoggedIn = window.__LIFTER_AUTH === true;
+
     const loadRutina = () => {
         fetch(`/api/rutinas/${rutinaId}`, {
             cache: 'no-store',
@@ -59,6 +61,14 @@ export default function VerRutinaApp() {
                 setDescripcion(data.descripcion || '');
             })
             .catch(() => setError('No se pudo cargar la rutina.'));
+    };
+
+    const guardAction = (actionName) => {
+        if (!isLoggedIn) {
+            alert(`Inicia sesión para ${actionName || 'realizar esta acción'}`);
+            return false;
+        }
+        return true;
     };
 
     useEffect(() => {
@@ -118,6 +128,8 @@ export default function VerRutinaApp() {
     };
 
     const persistOrder = async (nextList) => {
+        if (!guardAction('reordenar ejercicios')) return;
+
         setReordering(true);
         setError('');
 
@@ -125,7 +137,7 @@ export default function VerRutinaApp() {
             const res = await fetch(
                 `/api/rutinas/${rutinaId}/ejercicios/reorder`,
                 {
-                    method: 'PATCH',
+                    method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': getCsrfToken(),
@@ -159,6 +171,10 @@ export default function VerRutinaApp() {
     };
 
     const updateEjercicioField = (id, field, value) => {
+        if (!isLoggedIn) {
+            alert('Inicia sesión para editar los objetivos de la rutina');
+            return;
+        }
         setEjercicios((prev) =>
             prev.map((item) =>
                 item.id === id
@@ -172,6 +188,10 @@ export default function VerRutinaApp() {
     };
 
     const saveEjercicioField = async (ejercicio, { force = false } = {}) => {
+        if (!isLoggedIn) {
+            return false;
+        }
+
         const normalizedPayload = {
             series: Number(ejercicio.series || 3),
             repeticiones: Number(normalizeRepsValue(ejercicio.repeticiones)),
@@ -196,7 +216,7 @@ export default function VerRutinaApp() {
             const res = await fetch(
                 `/api/rutinas/${rutinaId}/ejercicios/${ejercicio.id}`,
                 {
-                    method: 'PATCH',
+                    method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': getCsrfToken(),
@@ -311,6 +331,41 @@ export default function VerRutinaApp() {
         setStartingEntreno(true);
         setError('');
 
+        if (!isLoggedIn) {
+            try {
+                const res = await fetch('/api/entrenos/iniciar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        rutina_id: Number(rutinaId),
+                        ejercicios: ejercicios.map((ej) => ({
+                            ejercicio_id: ej.ejercicio_id ?? ej.id,
+                            series: Number(ej.series ?? 3),
+                            repeticiones: Number(
+                                normalizeRepsValue(ej.repeticiones),
+                            ),
+                            descanso: Number(ej.descanso ?? 90),
+                        })),
+                    }),
+                });
+
+                if (!res.ok) {
+                    throw new Error('No se pudo iniciar');
+                }
+
+                const data = await res.json();
+                window.location.href = `/entreno/${data.entreno_id}`;
+            } catch {
+                alert('No se pudo iniciar el entreno.');
+                setStartingEntreno(false);
+            }
+            return;
+        }
+
         await waitPendingRequests();
 
         const saved = await saveAllDirtyEjercicios();
@@ -362,21 +417,31 @@ export default function VerRutinaApp() {
 
             <div className="container py-3 pb-5">
                 <div className="d-flex align-items-center justify-content-between mb-3">
-                    <button
-                        className="btn btn-outline-light btn-sm"
-                        onClick={() => setEditingMeta((v) => !v)}
-                    >
-                        <i className="bi bi-pencil-square me-1" />
-                        {editingMeta ? 'Cerrar editor' : 'Editar rutina'}
-                    </button>
+                    {isLoggedIn && (
+                        <button
+                            className="btn btn-outline-light btn-sm"
+                            onClick={() => setEditingMeta((v) => !v)}
+                        >
+                            <i className="bi bi-pencil-square me-1" />
+                            {editingMeta ? 'Cerrar editor' : 'Editar rutina'}
+                        </button>
+                    )}
 
-                    <button
-                        className="btn btn-outline-danger btn-sm"
-                        onClick={deleteRutina}
-                    >
-                        <i className="bi bi-trash me-1" />
-                        Eliminar rutina
-                    </button>
+                    {!isLoggedIn && (
+                        <span className="small text-secondary">
+                            Ajusta los objetivos y empieza tu entreno de prueba
+                        </span>
+                    )}
+
+                    {isLoggedIn && (
+                        <button
+                            className="btn btn-outline-danger btn-sm"
+                            onClick={deleteRutina}
+                        >
+                            <i className="bi bi-trash me-1" />
+                            Eliminar rutina
+                        </button>
+                    )}
                 </div>
 
                 {editingMeta && (
@@ -450,32 +515,45 @@ export default function VerRutinaApp() {
                                 </div>
 
                                 <div className="d-flex gap-1">
-                                    <button
-                                        className="btn btn-outline-light btn-sm"
-                                        onClick={() => moveEjercicio(index, -1)}
-                                        disabled={index === 0 || reordering}
-                                        title="Subir"
-                                    >
-                                        <i className="bi bi-arrow-up" />
-                                    </button>
-                                    <button
-                                        className="btn btn-outline-light btn-sm"
-                                        onClick={() => moveEjercicio(index, 1)}
-                                        disabled={
-                                            index === ejercicios.length - 1 ||
-                                            reordering
-                                        }
-                                        title="Bajar"
-                                    >
-                                        <i className="bi bi-arrow-down" />
-                                    </button>
-                                    <button
-                                        className="btn btn-outline-danger btn-sm"
-                                        onClick={() => setDeleteTarget(ej)}
-                                        title="Eliminar"
-                                    >
-                                        <i className="bi bi-x-lg" />
-                                    </button>
+                                    {isLoggedIn && (
+                                        <>
+                                            <button
+                                                className="btn btn-outline-light btn-sm"
+                                                onClick={() =>
+                                                    moveEjercicio(index, -1)
+                                                }
+                                                disabled={
+                                                    index === 0 || reordering
+                                                }
+                                                title="Subir"
+                                            >
+                                                <i className="bi bi-arrow-up" />
+                                            </button>
+                                            <button
+                                                className="btn btn-outline-light btn-sm"
+                                                onClick={() =>
+                                                    moveEjercicio(index, 1)
+                                                }
+                                                disabled={
+                                                    index ===
+                                                        ejercicios.length - 1 ||
+                                                    reordering
+                                                }
+                                                title="Bajar"
+                                            >
+                                                <i className="bi bi-arrow-down" />
+                                            </button>
+                                            <button
+                                                className="btn btn-outline-danger btn-sm"
+                                                onClick={() =>
+                                                    setDeleteTarget(ej)
+                                                }
+                                                title="Eliminar"
+                                            >
+                                                <i className="bi bi-x-lg" />
+                                            </button>
+                                        </>
+                                    )}
                                     <a
                                         href={`/detalle-ejercicio/${ej.ejercicio_id}`}
                                         className="btn btn-outline-light btn-sm"

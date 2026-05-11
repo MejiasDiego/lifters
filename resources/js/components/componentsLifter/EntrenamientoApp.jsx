@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ActiveWorkoutBanner from './shared/ActiveWorkoutBanner.jsx';
 import BottomNav from './shared/BottomNav.jsx';
+import { ssrDynamicImportKey } from 'vite/module-runner';
 
 function getCsrfToken() {
     const tag = document.querySelector('meta[name="csrf-token"]');
@@ -15,7 +16,12 @@ export default function EntrenamientoApp() {
         setBusy(true);
 
         if (!isAuthenticated) {
-            window.location.href = '/entreno-demo';
+            const entrenoDemo = {
+                startTime: Date.now(),
+                ejercicios: [],
+            };
+            localStorage.setItem('entreno_demo', JSON.stringify(entrenoDemo));
+            window.location.href = '/entreno-temporal';
             return;
         }
 
@@ -74,7 +80,7 @@ export default function EntrenamientoApp() {
                         disabled={busy}
                     >
                         {busy ? 'Iniciando...' : '+ Empezar Entrenamiento'}
-                    </button>
+                    </button>   
                 </div>
 
                 <div className="mb-5">

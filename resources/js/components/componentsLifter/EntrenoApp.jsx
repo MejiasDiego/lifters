@@ -11,6 +11,19 @@ function asRowId(seed) {
     return `row_${seed}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+const isDemoMode = window.__LIFTER_DEMO === true;
+
+function loadDemoEntreno() {
+    const stored = localStorage.getItem('entreno_demo');
+    return stored
+        ? JSON.parse(stored)
+        : { startTime: Date.now(), ejercicios: [] };
+}
+
+function saveDemoEntreno(data) {
+    localStorage.setItem('entreno_demo', JSON.stringify(data));
+}
+
 export default function EntrenoApp() {
     const entrenoId = window.location.pathname.split('/').pop();
 
@@ -267,6 +280,21 @@ export default function EntrenoApp() {
     };
 
     useEffect(() => {
+        if (isDemoMode) {
+            const demoData = loadDemoEntreno();
+            setEntreno({
+                id: 'demo',
+                estado: 'en_progreso',
+                fecha_inicio: new Date(demoData.startTime).toISOString(),
+            });
+            setRowsByEjercicio({});
+            setTiempo(getElapsedSeconds(demoData.startTime));
+            intervalRef.current = setInterval(() => {
+                setTiempo(getElapsedSeconds(demoData.startTime));
+            }, 1000);
+            return;
+        }
+
         loadEntreno();
         restoreRestCountdown();
 
@@ -312,7 +340,80 @@ export default function EntrenoApp() {
         return `${m}m ${s}s`;
     };
 
+    const isLoggedIn = window.__LIFTER_AUTH === true;
+
+    const terminateDemoEntreno = async () => {
+        const rutinaDemo = localStorage.getItem('rutina_demo');
+        const demoData = loadDemoEntreno();
+
+        try {
+            if (rutinaDemo) {
+                const rutinaData = JSON.parse(rutinaDemo);
+                await fetch('/api/rutinas/desde-demo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ rutinaId: rutinaData.rutinaId }),
+                });
+                localStorage.removeItem('rutina_demo');
+            }
+
+            const res = await fetch('/api/entrenos/desde-demo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(demoData),
+            });
+
+            if (!res.ok) {
+                throw new Error('No se pudo finalizar');
+            }
+
+            localStorage.removeItem('entreno_demo');
+            window.location.href = '/login?guardar_entreno=demo';
+        } catch {
+            alert('No se pudo finalizar el entreno.');
+        }
+    };
+
     const terminarEntreno = async () => {
+        if (!isLoggedIn && !isDemoMode) {
+            try {
+                const res = await fetch(
+                    `/api/entrenos/${entrenoId}/terminar-para-guest`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': getCsrfToken(),
+                        },
+                        credentials: 'same-origin',
+                    },
+                );
+
+                if (!res.ok) {
+                    throw new Error('No se pudo finalizar');
+                }
+
+                window.location.href = '/login?guardar_entreno=' + entrenoId;
+                return;
+            } catch {
+                alert('No se pudo finalizar el entreno.');
+                return;
+            }
+        }
+
+        if (isDemoMode) {
+            await terminateDemoEntreno();
+            return;
+        }
+
         const res = await fetch(`/api/entrenos/${entrenoId}/terminar`, {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': getCsrfToken() },

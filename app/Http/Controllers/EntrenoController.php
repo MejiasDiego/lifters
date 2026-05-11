@@ -93,16 +93,120 @@ class EntrenoController extends Controller
         ]);
     }
 
+    // Iniciar entreno sin auth (crea entreno con user_id temporal)
+    public function iniciarParaGuest(Request $request)
+    {
+        $data = $request->validate([
+            'rutina_id' => 'nullable|integer|exists:rutinas,id',
+            'ejercicios' => 'nullable|array',
+            'ejercicios.*.ejercicio_id' => 'required|integer|exists:ejercicios,id',
+            'ejercicios.*.series' => 'nullable|integer|min:1|max:20',
+            'ejercicios.*.repeticiones' => 'nullable|integer|min:1|max:999',
+            'ejercicios.*.descanso' => 'nullable|integer|min:0|max:1200',
+        ]);
+
+        $entreno = Entreno::create([
+            'rutina_id' => $data['rutina_id'] ?? null,
+            'fecha_inicio' => now(),
+            'estado' => 'en_progreso',
+        ]);
+
+        if (! empty($data['ejercicios'])) {
+            foreach (array_values($data['ejercicios']) as $i => $ej) {
+                EntrenoEjercicio::create([
+                    'entreno_id' => $entreno->id,
+                    'ejercicio_id' => $ej['ejercicio_id'],
+                    'orden' => $i + 1,
+                    'objetivo_series' => $ej['series'] ?? null,
+                    'objetivo_repeticiones' => $ej['repeticiones'] ?? null,
+                    'objetivo_descanso_s' => $ej['descanso'] ?? null,
+                ]);
+            }
+        }
+
+        $request->session()->put('entreno_temporal_id', $entreno->id);
+
+        if (! empty($data['rutina_id'])) {
+            $request->session()->put('rutina_para_copiar', $data['rutina_id']);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'entreno_id' => $entreno->id,
+        ]);
+    }
+
+    private function findEntrenoForRequest(Request $request, $id)
+    {
+        if ($request->user()) {
+            return Entreno::where('user_id', $request->user()->id)->findOrFail($id);
+        }
+
+        $sessionId = $request->session()->get('entreno_temporal_id');
+        if ((string) $sessionId !== (string) $id) {
+            abort(404);
+        }
+
+        return Entreno::where('id', $id)->whereNull('user_id')->findOrFail($id);
+    }
+
+    // Terminar entreno sin auth (guardar ID para después de login)
+    public function terminarParaGuest(Request $request, $id)
+    {
+        $entreno = $this->findEntrenoForRequest($request, $id)
+            ->load('ejercicios.series');
+
+        $volumen = 0;
+        $seriesTotales = 0;
+
+        foreach ($entreno->ejercicios as $ej) {
+            foreach ($ej->series as $serie) {
+                $volumen += ($serie->peso ?? 0) * ($serie->repeticiones ?? 0);
+                $seriesTotales++;
+            }
+        }
+
+        $entreno->update([
+            'fecha_fin' => now(),
+            'duracion' => max(0, now()->diffInSeconds($entreno->fecha_inicio, false)),
+            'volumen_total' => $volumen,
+            'series_totales' => $seriesTotales,
+            'estado' => 'completado',
+        ]);
+
+        $request->session()->put('entreno_para_guardar', $id);
+
+        return response()->json([
+            'ok' => true,
+            'redirigir_login' => true,
+        ]);
+    }
+
+    // Guardar entreno demo desde localStorage y redirigir a login
+    public function guardarDesdeDemo(Request $request)
+    {
+        $data = $request->validate([
+            'startTime' => 'required|integer',
+            'ejercicios' => 'nullable|array',
+        ]);
+
+        $request->session()->put('entreno_demo_data', $data);
+
+        return response()->json([
+            'ok' => true,
+            'redirigir_login' => true,
+        ]);
+    }
+
     // Obtener entreno con ejercicios y series
     public function show(Request $request, $id)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)
-            ->with([
+        $entreno = $this->findEntrenoForRequest($request, $id)
+            ->load([
                 'ejercicios.series',
                 'ejercicios.ejercicio',
                 'ejercicios.ejercicio.musculoPrincipal',
-            ])
-            ->findOrFail($id);
+            ]);
 
         $entreno->volumen_total = $entreno->ejercicios
             ->flatMap(fn ($ejercicio) => $ejercicio->series)
@@ -121,7 +225,7 @@ class EntrenoController extends Controller
             'ejercicio_id' => 'required|integer|exists:ejercicios,id',
         ]);
 
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($id);
+        $entreno = $this->findEntrenoForRequest($request, $id);
 
         $orden = $entreno->ejercicios()->count() + 1;
 
@@ -168,7 +272,7 @@ class EntrenoController extends Controller
     // Cancelar entreno
     public function cancelar(Request $request, $id)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($id);
+        $entreno = $this->findEntrenoForRequest($request, $id);
 
         $entreno->update([
             'estado' => 'cancelado',
@@ -180,7 +284,7 @@ class EntrenoController extends Controller
 
     public function destroy(Request $request, $id)
     {
-        $entreno = Entreno::where('user_id', $request->user()->id)->findOrFail($id);
+        $entreno = $this->findEntrenoForRequest($request, $id);
 
         $entreno->delete();
 

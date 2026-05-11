@@ -45,6 +45,27 @@ Route::get('/entreno-demo', function () {
 Route::prefix('api')->group(function () {
     Route::get('/rutinas', [RutinaController::class, 'index']);
     Route::get('/rutinas/{id}', [RutinaController::class, 'show']);
+    Route::post('/rutinas/{id}/copy', [RutinaController::class, 'copy']);
+    Route::post('/rutinas/desde-demo', [RutinaController::class, 'copyFromDemo']);
+    Route::post('/entrenos/iniciar', [EntrenoController::class, 'iniciarParaGuest']);
+    Route::post('/entrenos/{id}/terminar-para-guest', [EntrenoController::class, 'terminarParaGuest']);
+    Route::post('/entrenos/desde-demo', [EntrenoController::class, 'guardarDesdeDemo']);
+    Route::get('/entrenos/{id}', [EntrenoController::class, 'show']);
+    Route::post('/entrenos/{id}/ejercicios', [EntrenoController::class, 'addEjercicio']);
+    Route::post('/entrenos/{id}/series', [SerieEntrenoController::class, 'store']);
+    Route::patch('/entrenos/{id}/series/{serieId}', [SerieEntrenoController::class, 'update']);
+    Route::delete('/entrenos/{id}/series/{serieId}', [SerieEntrenoController::class, 'destroy']);
+    Route::post('/entrenos/{id}/terminar', [EntrenoController::class, 'terminar']);
+    Route::post('/entrenos/{id}/cancelar', [EntrenoController::class, 'cancelar']);
+    Route::delete('/entrenos/{id}', [EntrenoController::class, 'destroy']);
+});
+
+Route::get('/entreno/{id}', function () {
+    return view('entreno');
+});
+
+Route::get('/entreno/{id}/agregar-ejercicio', function () {
+    return view('entreno-agregar-ejercicio');
 });
 
 Route::middleware('auth')->group(function () {
@@ -70,12 +91,8 @@ Route::middleware('auth')->group(function () {
         return view('detalle-ejercicio');
     });
 
-    Route::get('/entreno/{id}', function () {
-        return view('entreno');
-    });
-
-    Route::get('/entreno/{id}/agregar-ejercicio', function () {
-        return view('entreno-agregar-ejercicio');
+    Route::get('/entreno-temporal', function () {
+        return view('entreno-temporal');
     });
 
     Route::get('/api/profile', [ProfileApiController::class, 'show']);
@@ -89,23 +106,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/ejercicios/{id}', [EjercicioController::class, 'show']);
 
         Route::post('/rutinas', [RutinaController::class, 'store']);
+        Route::post('/rutinas/{id}/copy', [RutinaController::class, 'copy']);
         Route::put('/rutinas/{id}', [RutinaController::class, 'update']);
         Route::delete('/rutinas/{id}', [RutinaController::class, 'destroy']);
         Route::post('/rutinas/{rutina}/ejercicios', [RutinaEjercicioController::class, 'store']);
+        Route::put('/rutinas/{rutina}/ejercicios/reorder', [RutinaEjercicioController::class, 'reorder']);
         Route::patch('/rutinas/{rutina}/ejercicios/reorder', [RutinaEjercicioController::class, 'reorder']);
+        Route::put('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'update']);
         Route::patch('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'update']);
         Route::delete('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'destroy']);
 
         Route::post('/entrenos', [EntrenoController::class, 'store']);
         Route::get('/entrenos/activo', [EntrenoController::class, 'activo']);
-        Route::get('/entrenos/{id}', [EntrenoController::class, 'show']);
-        Route::post('/entrenos/{id}/ejercicios', [EntrenoController::class, 'addEjercicio']);
-        Route::post('/entrenos/{id}/series', [SerieEntrenoController::class, 'store']);
-        Route::patch('/entrenos/{id}/series/{serieId}', [SerieEntrenoController::class, 'update']);
-        Route::delete('/entrenos/{id}/series/{serieId}', [SerieEntrenoController::class, 'destroy']);
-        Route::post('/entrenos/{id}/terminar', [EntrenoController::class, 'terminar']);
-        Route::post('/entrenos/{id}/cancelar', [EntrenoController::class, 'cancelar']);
-        Route::delete('/entrenos/{id}', [EntrenoController::class, 'destroy']);
 
         Route::get('/calendario/resumen', [CalendarioController::class, 'resumen']);
         Route::get('/calendario/dia/{date}', [CalendarioController::class, 'dia']);
