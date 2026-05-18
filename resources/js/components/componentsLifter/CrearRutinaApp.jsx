@@ -1,38 +1,12 @@
 import { useState } from 'react';
 import BottomNav from './shared/BottomNav.jsx';
 
-function getCsrfToken() {
-    const tag = document.querySelector('meta[name="csrf-token"]');
-    return tag ? tag.getAttribute('content') : '';
-}
-
 export default function CrearRutinaApp() {
     const [nombre, setNombre] = useState('');
 
     const irAgregarEjercicio = () => {
-        window.location.href = `/agregar-ejercicio?nombre=${encodeURIComponent(nombre)}`;
-    };
-
-    const crearRutina = () => {
-        fetch('/api/rutinas', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({
-                nombre: nombre,
-                descripcion: '',
-            }),
-        })
-            .then((res) => res.json())
-            .then((data) => {
-                console.log('Rutina creada', data);
-
-                // Redirigir a agregar ejercicios con el ID
-                window.location.href = `/agregar-ejercicio?rutina=${data.rutina_id}`;
-            });
+        const safeName = nombre.trim() || 'Rutina sin nombre';
+        window.location.href = `/agregar-ejercicio?nombre=${encodeURIComponent(safeName)}`;
     };
 
     return (
@@ -51,12 +25,7 @@ export default function CrearRutinaApp() {
                     Crear Rutina
                 </h2>
 
-                <button
-                    className="btn btn-primary px-3 py-1"
-                    onClick={crearRutina}
-                >
-                    Guardar
-                </button>
+                <div style={{ width: 74 }} />
             </div>
 
             <div className="container py-4 pb-5 text-center">

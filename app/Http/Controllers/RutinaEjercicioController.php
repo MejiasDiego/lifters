@@ -163,4 +163,30 @@ class RutinaEjercicioController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    public function add(Request $request, Rutina $rutina)
+    {
+        abort_unless($rutina->user_id === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'ejercicio_id' => ['required', 'integer', 'exists:ejercicios,id'],
+        ]);
+
+        $lastOrder = (int) $rutina->ejercicios()->max('orden');
+
+        $item = $rutina->ejercicios()->create([
+            'ejercicio_id' => $data['ejercicio_id'],
+            'orden' => $lastOrder + 1,
+            'series' => 3,
+            'repeticiones' => '10',
+            'peso' => null,
+            'descanso' => 90,
+            'notas' => null,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'ejercicio' => $item,
+        ]);
+    }
 }

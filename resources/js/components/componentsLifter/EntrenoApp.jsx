@@ -19,6 +19,7 @@ export default function EntrenoApp() {
     const [error, setError] = useState('');
     const [rowsByEjercicio, setRowsByEjercicio] = useState({});
     const [savingRow, setSavingRow] = useState({});
+    const [dirtyRowsByEjercicio, setDirtyRowsByEjercicio] = useState({});
     const [prefs, setPrefs] = useState({
         aviso_sonoro: true,
         aviso_vibracion: false,
@@ -32,6 +33,18 @@ export default function EntrenoApp() {
         endsAt: null,
     });
     const [restNotice, setRestNotice] = useState('');
+    const [showResultModal, setShowResultModal] = useState({
+        open: false,
+        title: '',
+        message: '',
+    });
+    const [showDeleteSerieModal, setShowDeleteSerieModal] = useState({
+        open: false,
+        ejercicio: null,
+        row: null,
+    });
+    const [showCheckValidationModal, setShowCheckValidationModal] =
+        useState(false);
     const intervalRef = useRef(null);
     const restIntervalRef = useRef(null);
 
@@ -105,6 +118,22 @@ export default function EntrenoApp() {
             setRestNotice(
                 'Descanso completado. Ya puedes continuar con la siguiente serie.',
             );
+        }
+    };
+
+    const openResultModal = (title, message) => {
+        setShowResultModal({ open: true, title, message });
+    };
+
+    const onCloseResultModal = () => {
+        const shouldReturn =
+            showResultModal.title === 'Entreno completado' ||
+            showResultModal.title === 'Entreno descartado';
+
+        setShowResultModal({ open: false, title: '', message: '' });
+
+        if (shouldReturn) {
+            window.location.href = '/entrenamiento';
         }
     };
 
@@ -188,7 +217,11 @@ export default function EntrenoApp() {
         }
     };
 
-    const mapEntrenoToRows = (data, previousRowsByEjercicio = {}) => {
+    const mapEntrenoToRows = (
+        data,
+        previousRowsByEjercicio = {},
+        previousDirtyRowsByEjercicio = {},
+    ) => {
         const mapped = {};
 
         for (const ejercicio of data.ejercicios ?? []) {
@@ -207,12 +240,28 @@ export default function EntrenoApp() {
             const rows = [];
             for (let i = 0; i < baseCount; i += 1) {
                 const serie = sorted[i] ?? null;
+                const previousDirty = previousRows?.[i]
+                    ? previousDirtyRowsByEjercicio?.[ejercicio.id]?.[
+                          previousRows[i].localId
+                      ]
+                    : null;
+
+                const currentPeso = serie?.peso ?? '';
+                const currentReps = serie?.repeticiones ?? '';
+
                 rows.push({
                     localId: asRowId(`${ejercicio.id}_${i + 1}`),
                     serieId: serie?.id ?? null,
                     orden: i + 1,
-                    peso: serie?.peso ?? '',
-                    repeticiones: serie?.repeticiones ?? '',
+                    peso:
+                        previousDirty && previousDirty.peso !== undefined
+                            ? previousDirty.peso
+                            : currentPeso,
+                    repeticiones:
+                        previousDirty &&
+                        previousDirty.repeticiones !== undefined
+                            ? previousDirty.repeticiones
+                            : currentReps,
                     completada: Boolean(serie?.completada ?? false),
                     extra: objetivo !== null ? i + 1 > objetivo : false,
                 });
@@ -246,7 +295,9 @@ export default function EntrenoApp() {
             })
             .then((data) => {
                 setEntreno(data);
-                setRowsByEjercicio((prev) => mapEntrenoToRows(data, prev));
+                setRowsByEjercicio((prev) =>
+                    mapEntrenoToRows(data, prev, dirtyRowsByEjercicio),
+                );
 
                 const initialSeconds = getElapsedSeconds(
                     data.fecha_inicio,
@@ -320,14 +371,16 @@ export default function EntrenoApp() {
         });
 
         if (!res.ok) {
-            alert('No se pudo finalizar el entreno.');
+            openResultModal(
+                'No se pudo terminar',
+                'No se pudo finalizar el entreno.',
+            );
             return;
         }
 
-        alert('Entreno completado');
+        openResultModal('Entreno completado', 'Has finalizado tu entreno.');
         clearPersistedRest();
         sessionStorage.removeItem('active_entreno_id');
-        window.location.href = '/entrenamiento';
     };
 
     const cancelarEntreno = async () => {
@@ -338,14 +391,16 @@ export default function EntrenoApp() {
         });
 
         if (!res.ok) {
-            alert('No se pudo descartar el entreno.');
+            openResultModal(
+                'No se pudo descartar',
+                'No se pudo descartar el entreno.',
+            );
             return;
         }
 
-        alert('Entreno cancelado');
+        openResultModal('Entreno descartado', 'El entreno se ha descartado.');
         clearPersistedRest();
         sessionStorage.removeItem('active_entreno_id');
-        window.location.href = '/entrenamiento';
     };
 
     const setRowField = (ejercicioId, localId, field, value) => {
@@ -354,6 +409,17 @@ export default function EntrenoApp() {
             [ejercicioId]: (prev[ejercicioId] || []).map((row) =>
                 row.localId === localId ? { ...row, [field]: value } : row,
             ),
+        }));
+
+        setDirtyRowsByEjercicio((prev) => ({
+            ...prev,
+            [ejercicioId]: {
+                ...(prev[ejercicioId] || {}),
+                [localId]: {
+                    ...((prev[ejercicioId] || {})[localId] || {}),
+                    [field]: value,
+                },
+            },
         }));
     };
 
@@ -434,6 +500,16 @@ export default function EntrenoApp() {
                     : row,
             ),
         }));
+
+        setDirtyRowsByEjercicio((prev) => {
+            const byEjercicio = { ...(prev[ejercicioId] || {}) };
+            delete byEjercicio[localId];
+
+            return {
+                ...prev,
+                [ejercicioId]: byEjercicio,
+            };
+        });
     };
 
     const onCellBlur = async (ejercicio, row) => {
@@ -443,7 +519,6 @@ export default function EntrenoApp() {
         try {
             const saved = await saveOrUpdateRow(ejercicio, row);
             syncRowFromServer(ejercicio.id, row.localId, saved);
-            loadEntreno();
         } catch (e) {
             setError(e.message || 'No se pudo actualizar la serie.');
         } finally {
@@ -457,9 +532,7 @@ export default function EntrenoApp() {
         const hasReps = row.repeticiones !== '' && row.repeticiones !== null;
 
         if (nextCompleted && (!hasPeso || !hasReps)) {
-            alert(
-                'Para marcar una serie como completada debes indicar peso y repeticiones.',
-            );
+            setShowCheckValidationModal(true);
             return;
         }
 
@@ -483,8 +556,6 @@ export default function EntrenoApp() {
                     ejercicio?.ejercicio?.nombre || 'Ejercicio',
                 );
             }
-
-            loadEntreno();
         } catch (e) {
             setError(e.message || 'No se pudo actualizar la serie.');
         } finally {
@@ -540,10 +611,22 @@ export default function EntrenoApp() {
     };
 
     const deleteSerie = async (ejercicio, row) => {
-        const confirmed = window.confirm('¿Quieres eliminar esta serie?');
-        if (!confirmed) {
+        setShowDeleteSerieModal({
+            open: true,
+            ejercicio,
+            row,
+        });
+    };
+
+    const confirmDeleteSerie = async () => {
+        const ejercicio = showDeleteSerieModal.ejercicio;
+        const row = showDeleteSerieModal.row;
+
+        if (!ejercicio || !row) {
             return;
         }
+
+        setShowDeleteSerieModal({ open: false, ejercicio: null, row: null });
 
         setError('');
         setRowSaving(row.localId, true);
@@ -570,7 +653,6 @@ export default function EntrenoApp() {
             }
 
             removeRowLocally(ejercicio.id, row.localId);
-            loadEntreno();
         } catch (e) {
             setError(e.message || 'No se pudo eliminar la serie.');
         } finally {
@@ -606,7 +688,13 @@ export default function EntrenoApp() {
             >
                 <h4 className="m-0">Entreno</h4>
                 <button
-                    className="btn btn-danger btn-sm"
+                    className="btn btn-sm"
+                    style={{
+                        backgroundColor: '#9EF01A',
+                        borderColor: '#9EF01A',
+                        color: '#0b0f08',
+                        fontWeight: 700,
+                    }}
                     onClick={terminarEntreno}
                 >
                     Terminar
@@ -985,6 +1073,149 @@ export default function EntrenoApp() {
                     Descartar entreno
                 </button>
             </div>
+
+            {showDeleteSerieModal.open && (
+                <>
+                    <div
+                        className="modal fade show d-block"
+                        tabIndex="-1"
+                        role="dialog"
+                    >
+                        <div
+                            className="modal-dialog modal-dialog-centered"
+                            role="document"
+                        >
+                            <div className="modal-content bg-dark border-secondary text-white">
+                                <div className="modal-header border-secondary">
+                                    <h5 className="modal-title">
+                                        Eliminar serie
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        onClick={() =>
+                                            setShowDeleteSerieModal({
+                                                open: false,
+                                                ejercicio: null,
+                                                row: null,
+                                            })
+                                        }
+                                    />
+                                </div>
+                                <div className="modal-body">
+                                    ¿Quieres eliminar esta serie?
+                                </div>
+                                <div className="modal-footer border-secondary">
+                                    <button
+                                        className="btn btn-outline-light"
+                                        onClick={() =>
+                                            setShowDeleteSerieModal({
+                                                open: false,
+                                                ejercicio: null,
+                                                row: null,
+                                            })
+                                        }
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        className="btn btn-danger"
+                                        onClick={confirmDeleteSerie}
+                                    >
+                                        Eliminar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="modal-backdrop fade show" />
+                </>
+            )}
+
+            {showCheckValidationModal && (
+                <>
+                    <div
+                        className="modal fade show d-block"
+                        tabIndex="-1"
+                        role="dialog"
+                    >
+                        <div
+                            className="modal-dialog modal-dialog-centered"
+                            role="document"
+                        >
+                            <div className="modal-content bg-dark border-secondary text-white">
+                                <div className="modal-header border-secondary">
+                                    <h5 className="modal-title">
+                                        Completar serie
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        onClick={() =>
+                                            setShowCheckValidationModal(false)
+                                        }
+                                    />
+                                </div>
+                                <div className="modal-body">
+                                    Para marcar una serie como completada debes
+                                    indicar peso y repeticiones.
+                                </div>
+                                <div className="modal-footer border-secondary">
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={() =>
+                                            setShowCheckValidationModal(false)
+                                        }
+                                    >
+                                        Entendido
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="modal-backdrop fade show" />
+                </>
+            )}
+
+            {showResultModal.open && (
+                <>
+                    <div
+                        className="modal fade show d-block"
+                        tabIndex="-1"
+                        role="dialog"
+                    >
+                        <div
+                            className="modal-dialog modal-dialog-centered"
+                            role="document"
+                        >
+                            <div className="modal-content bg-dark border-secondary text-white">
+                                <div className="modal-header border-secondary">
+                                    <h5 className="modal-title">
+                                        {showResultModal.title}
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        onClick={onCloseResultModal}
+                                    />
+                                </div>
+                                <div className="modal-body">
+                                    {showResultModal.message}
+                                </div>
+                                <div className="modal-footer border-secondary">
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={onCloseResultModal}
+                                    >
+                                        Aceptar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="modal-backdrop fade show" />
+                </>
+            )}
 
             <BottomNav active="entrenamiento" />
         </div>

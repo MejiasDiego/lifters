@@ -341,9 +341,10 @@ export default function CalendarioApp() {
 
                             <div className="d-flex flex-column gap-2">
                                 {dayDetail.entrenos.map((item) => (
-                                    <div
+                                    <a
                                         key={item.id}
-                                        className="rounded border border-secondary p-2"
+                                        href={`/entreno/${item.id}/resumen`}
+                                        className="text-decoration-none rounded border border-secondary p-2 text-white"
                                     >
                                         <div className="fw-semibold">
                                             {item.rutina?.nombre ||
@@ -358,7 +359,10 @@ export default function CalendarioApp() {
                                             )}{' '}
                                             · {formatDuration(item.duracion)}
                                         </div>
-                                    </div>
+                                        <div className="small text-info mt-1">
+                                            Ver ejercicios del entreno
+                                        </div>
+                                    </a>
                                 ))}
                             </div>
                         </div>

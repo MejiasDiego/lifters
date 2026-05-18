@@ -6,6 +6,7 @@ use App\Models\Entreno;
 use App\Models\EntrenoEjercicio;
 use App\Models\Rutina;
 use App\Models\RutinaEjercicio;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +113,80 @@ class EntrenoController extends Controller
             ->sum(fn ($ejercicio) => $ejercicio->series->count());
 
         return response()->json($entreno);
+    }
+
+    public function resumen(Request $request, $id)
+    {
+        $entreno = Entreno::where('user_id', $request->user()->id)
+            ->where('estado', 'completado')
+            ->with([
+                'rutina:id,nombre',
+                'ejercicios.series',
+                'ejercicios.ejercicio',
+                'ejercicios.ejercicio.musculoPrincipal',
+            ])
+            ->findOrFail($id);
+
+        $duracionSeg = $entreno->duracion !== null
+            ? max(0, (int) $entreno->duracion)
+            : (
+                $entreno->fecha_inicio && $entreno->fecha_fin
+                    ? max(
+                        0,
+                        Carbon::parse($entreno->fecha_inicio)
+                            ->diffInSeconds(Carbon::parse($entreno->fecha_fin), false),
+                    )
+                    : 0
+            );
+
+        $payload = [
+            'id' => $entreno->id,
+            'fecha_inicio' => $entreno->fecha_inicio,
+            'fecha_fin' => $entreno->fecha_fin,
+            'duracion' => $entreno->duracion,
+            'duracion_seg' => $duracionSeg,
+            'volumen_total' => (int) ($entreno->volumen_total ?? 0),
+            'series_totales' => (int) ($entreno->series_totales ?? 0),
+            'rutina' => $entreno->rutina
+                ? [
+                    'id' => $entreno->rutina->id,
+                    'nombre' => $entreno->rutina->nombre,
+                ]
+                : null,
+            'ejercicios' => $entreno->ejercicios
+                ->sortBy('orden')
+                ->values()
+                ->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'orden' => (int) $item->orden,
+                        'objetivo_series' => $item->objetivo_series,
+                        'objetivo_repeticiones' => $item->objetivo_repeticiones,
+                        'objetivo_descanso_s' => $item->objetivo_descanso_s,
+                        'ejercicio_id' => $item->ejercicio_id,
+                        'ejercicio' => [
+                            'id' => $item->ejercicio?->id,
+                            'nombre' => $item->ejercicio?->nombre,
+                            'musculo_principal' => [
+                                'id' => $item->ejercicio?->musculoPrincipal?->id,
+                                'nombre' => $item->ejercicio?->musculoPrincipal?->nombre,
+                            ],
+                        ],
+                        'series' => $item->series
+                            ->sortBy('orden')
+                            ->values()
+                            ->map(fn ($serie) => [
+                                'id' => $serie->id,
+                                'orden' => (int) $serie->orden,
+                                'peso' => $serie->peso,
+                                'repeticiones' => $serie->repeticiones,
+                                'completada' => (bool) $serie->completada,
+                            ]),
+                    ];
+                }),
+        ];
+
+        return response()->json($payload);
     }
 
     // Añadir ejercicio durante el entreno

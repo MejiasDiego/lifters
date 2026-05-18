@@ -10,17 +10,19 @@ class CalendarioController extends Controller
 {
     private function safeDurationSeconds($row): int
     {
-        $duracion = (int) ($row->duracion ?? 0);
+        if ($row->duracion !== null) {
+            $duracion = (int) $row->duracion;
 
-        if ($duracion >= 0) {
-            return $duracion;
+            if ($duracion > 0) {
+                return $duracion;
+            }
         }
 
         if (! $row->fecha_inicio || ! $row->fecha_fin) {
-            return 0;
+            return max(0, (int) ($row->duracion ?? 0));
         }
 
-        return max(0, Carbon::parse($row->fecha_fin)->diffInSeconds(Carbon::parse($row->fecha_inicio), false));
+        return max(0, Carbon::parse($row->fecha_inicio)->diffInSeconds(Carbon::parse($row->fecha_fin), false));
     }
 
     public function resumen(Request $request)
@@ -43,6 +45,7 @@ class CalendarioController extends Controller
             ->get([
                 'id',
                 'fecha_inicio',
+                'fecha_fin',
                 'duracion',
                 'volumen_total',
                 'series_totales',

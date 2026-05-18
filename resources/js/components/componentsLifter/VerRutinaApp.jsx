@@ -63,6 +63,17 @@ export default function VerRutinaApp() {
 
     useEffect(() => {
         loadRutina();
+
+        fetch('/api/ejercicios')
+            .then((res) => {
+                if (!res.ok)
+                    throw new Error('No se pudieron cargar ejercicios');
+                return res.json();
+            })
+            .then((data) => setAllEjercicios(Array.isArray(data) ? data : []))
+            .catch(() => {
+                // noop
+            });
     }, []);
 
     useEffect(() => {
@@ -89,6 +100,16 @@ export default function VerRutinaApp() {
         while (pendingRequestsRef.current.size > 0) {
             await Promise.all(Array.from(pendingRequestsRef.current));
         }
+    };
+
+    const goToAddExerciseScreen = async () => {
+        await waitPendingRequests();
+        const saved = await saveAllDirtyEjercicios();
+        if (!saved) {
+            return;
+        }
+
+        window.location.href = `/rutina/${rutinaId}/agregar-ejercicio`;
     };
 
     const saveMetadata = async () => {
@@ -304,6 +325,11 @@ export default function VerRutinaApp() {
     };
 
     const empezarEntreno = async () => {
+        if (!window.__LIFTER_AUTH) {
+            window.location.href = '/entreno-demo';
+            return;
+        }
+
         if (startingEntreno) {
             return;
         }
@@ -321,27 +347,34 @@ export default function VerRutinaApp() {
 
         await waitPendingRequests();
 
-        const res = await fetch('/api/entrenos', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({
-                rutina_id: rutinaId,
-                ejercicios: ejercicios.map((e) => e.ejercicio_id ?? e.id),
-            }),
-        });
+        try {
+            const res = await fetch('/api/entrenos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    rutina_id: rutinaId,
+                    ejercicios: ejercicios.map((e) => e.ejercicio_id ?? e.id),
+                }),
+            });
 
-        if (!res.ok) {
-            alert('No se pudo iniciar el entreno.');
+            if (!res.ok) {
+                throw new Error('No se pudo iniciar el entreno.');
+            }
+
+            const data = await res.json();
+            if (!data?.entreno_id) {
+                throw new Error('No se pudo iniciar el entreno.');
+            }
+
+            window.location.href = `/entreno/${data.entreno_id}`;
+        } catch {
+            setError('No se pudo iniciar el entreno.');
             setStartingEntreno(false);
-            return;
         }
-
-        const data = await res.json();
-        window.location.href = `/entreno/${data.entreno_id}`;
     };
 
     if (!rutina) {
@@ -581,6 +614,13 @@ export default function VerRutinaApp() {
                     {startingEntreno
                         ? 'Preparando entreno...'
                         : 'Empezar entreno'}
+                </button>
+
+                <button
+                    className="btn btn-outline-light mt-2 w-100 py-2"
+                    onClick={goToAddExerciseScreen}
+                >
+                    + Añadir ejercicio a la rutina
                 </button>
             </div>
 

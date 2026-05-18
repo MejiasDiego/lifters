@@ -74,8 +74,16 @@ Route::middleware('auth')->group(function () {
         return view('entreno');
     });
 
+    Route::get('/entreno/{id}/resumen', function () {
+        return view('entreno-resumen');
+    });
+
     Route::get('/entreno/{id}/agregar-ejercicio', function () {
         return view('entreno-agregar-ejercicio');
+    });
+
+    Route::get('/rutina/{id}/agregar-ejercicio', function () {
+        return view('rutina-agregar-ejercicio');
     });
 
     Route::get('/api/profile', [ProfileApiController::class, 'show']);
@@ -92,6 +100,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/rutinas/{id}', [RutinaController::class, 'update']);
         Route::delete('/rutinas/{id}', [RutinaController::class, 'destroy']);
         Route::post('/rutinas/{rutina}/ejercicios', [RutinaEjercicioController::class, 'store']);
+        Route::post('/rutinas/{rutina}/ejercicios/add', [RutinaEjercicioController::class, 'add']);
         Route::patch('/rutinas/{rutina}/ejercicios/reorder', [RutinaEjercicioController::class, 'reorder']);
         Route::patch('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'update']);
         Route::delete('/rutinas/{rutina}/ejercicios/{rutinaEjercicioId}', [RutinaEjercicioController::class, 'destroy']);
@@ -99,6 +108,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/entrenos', [EntrenoController::class, 'store']);
         Route::get('/entrenos/activo', [EntrenoController::class, 'activo']);
         Route::get('/entrenos/{id}', [EntrenoController::class, 'show']);
+        Route::get('/entrenos/{id}/resumen', [EntrenoController::class, 'resumen']);
         Route::post('/entrenos/{id}/ejercicios', [EntrenoController::class, 'addEjercicio']);
         Route::post('/entrenos/{id}/series', [SerieEntrenoController::class, 'store']);
         Route::patch('/entrenos/{id}/series/{serieId}', [SerieEntrenoController::class, 'update']);

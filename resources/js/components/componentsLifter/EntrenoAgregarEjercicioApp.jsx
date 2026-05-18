@@ -14,6 +14,8 @@ export default function EntrenoAgregarEjercicioApp() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [adding, setAdding] = useState(null); // id del ejercicio que se está añadiendo
+    const [equipamientoFilter, setEquipamientoFilter] = useState('all');
+    const [musculoFilter, setMusculoFilter] = useState('all');
 
     useEffect(() => {
         fetch('/api/ejercicios')
@@ -45,11 +47,52 @@ export default function EntrenoAgregarEjercicioApp() {
         }
 
         setEjercicios(
-            rawEjercicios.filter((item) =>
-                item.nombre.toLowerCase().includes(q),
-            ),
+            rawEjercicios.filter((item) => {
+                if (!item.nombre.toLowerCase().includes(q)) {
+                    return false;
+                }
+
+                if (equipamientoFilter !== 'all') {
+                    if (
+                        String(item.equipamiento?.id || '') !==
+                        equipamientoFilter
+                    ) {
+                        return false;
+                    }
+                }
+
+                if (musculoFilter !== 'all') {
+                    if (
+                        String(item.musculo_principal?.id || '') !==
+                        musculoFilter
+                    ) {
+                        return false;
+                    }
+                }
+
+                return true;
+            }),
         );
-    }, [search, rawEjercicios]);
+    }, [search, rawEjercicios, equipamientoFilter, musculoFilter]);
+
+    const equipamientos = [
+        ...new Map(
+            rawEjercicios
+                .filter((item) => item.equipamiento)
+                .map((item) => [item.equipamiento.id, item.equipamiento]),
+        ).values(),
+    ];
+
+    const musculos = [
+        ...new Map(
+            rawEjercicios
+                .filter((item) => item.musculo_principal)
+                .map((item) => [
+                    item.musculo_principal.id,
+                    item.musculo_principal,
+                ]),
+        ).values(),
+    ];
 
     const addToEntreno = async (ejercicioId) => {
         setAdding(ejercicioId);
@@ -102,6 +145,45 @@ export default function EntrenoAgregarEjercicioApp() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
+
+                <div className="row g-2 mb-3">
+                    <div className="col-md-6 col-12">
+                        <label className="form-label small mb-1 text-secondary">
+                            Equipamiento
+                        </label>
+                        <select
+                            className="form-select"
+                            value={equipamientoFilter}
+                            onChange={(e) =>
+                                setEquipamientoFilter(e.target.value)
+                            }
+                        >
+                            <option value="all">Todo Equipamiento</option>
+                            {equipamientos.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                    {item.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="col-md-6 col-12">
+                        <label className="form-label small mb-1 text-secondary">
+                            Músculo
+                        </label>
+                        <select
+                            className="form-select"
+                            value={musculoFilter}
+                            onChange={(e) => setMusculoFilter(e.target.value)}
+                        >
+                            <option value="all">Todos Músculos</option>
+                            {musculos.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                    {item.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
 
                 {loading ? (
                     <div className="text-center text-secondary">
